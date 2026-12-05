@@ -51,6 +51,9 @@ EXPECTED_CMDS=(
 
   # Gem
   zsteg one_gadget
+
+  # GraphQL / JavaScript
+  graphw00f clairvoyance graphql-cop jsluice subjs
 )
 
 # tool -> category (must match config/categories.sh)
@@ -85,6 +88,9 @@ declare -A CMD_CATEGORY=(
   [kerbrute]=windows [enum4linux-ng]=windows [ldapdomaindump]=windows
   [pypykatz]=windows [bloodhound-cli]=windows [bloodhound-python]=windows
   [ligolo-proxy]=windows [chisel]=windows [pwncat]=windows
+
+  [graphw00f]=graphqljs [clairvoyance]=graphqljs [graphql-cop]=graphqljs
+  [jsluice]=graphqljs [subjs]=graphqljs
 
   [hashcat]=passwords [john]=passwords [hydra]=passwords [fcrackzip]=passwords
   [pdfcrack]=passwords [haiti]=passwords [nth]=passwords [cewl]=passwords
@@ -169,4 +175,7 @@ declare -A CMD_CHECKS=(
   [tokei]="--version"
 
   [zsteg]="" [one_gadget]=""
+
+  [graphw00f]="-h" [clairvoyance]="--help" [graphql-cop]="-h"
+  [jsluice]="--help" [subjs]=""
 )

@@ -19,6 +19,7 @@ declare -A CATEGORY_MAP=(
   ["cargo"]="14-cargo-tools.sh"
   ["mamba"]="15-mamba-tools.sh"
   ["gem"]="16-gem-tools.sh"
+  ["graphqljs"]="17-graphql-js.sh"
 )
 
 # Toolchains a category needs. install.sh runs the matching managers once,
@@ -40,6 +41,7 @@ declare -A CATEGORY_TOOLCHAINS=(
   ["cargo"]="rust"
   ["mamba"]="mamba"
   ["gem"]="ruby"
+  ["graphqljs"]="golang uv"
 )
 
 # Categories installed when no --only/--skip is given. C2 is deliberately
@@ -60,6 +62,7 @@ ALL_CATEGORIES=(
   "cargo"
   "mamba"
   "gem"
+  "graphqljs"
 )
 
 # Categories excluded from --minimal runs: heavy downloads, compilers, or
