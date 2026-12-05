@@ -60,6 +60,9 @@ EXPECTED_CMDS=(
 
   # Container / cloud posture
   trivy kube-hunter kubescape scout
+
+  # Social engineering (opt-in via --only socialeng)
+  gophish evilginx setoolkit swaks
 )
 
 # tool -> category (must match config/categories.sh)
@@ -103,6 +106,9 @@ declare -A CMD_CATEGORY=(
 
   [trivy]=cloudposture [kube-hunter]=cloudposture [kubescape]=cloudposture
   [scout]=cloudposture
+
+  [gophish]=socialeng [evilginx]=socialeng [setoolkit]=socialeng
+  [swaks]=socialeng
 
   [hashcat]=passwords [john]=passwords [hydra]=passwords [fcrackzip]=passwords
   [pdfcrack]=passwords [haiti]=passwords [nth]=passwords [cewl]=passwords
@@ -197,4 +203,7 @@ declare -A CMD_CHECKS=(
 
   [trivy]="--version" [kube-hunter]="--help" [kubescape]="version"
   [scout]="--help"
+
+  # setoolkit refuses to run as non-root, so verify by presence only.
+  [gophish]="" [evilginx]="" [setoolkit]="" [swaks]="--version"
 )

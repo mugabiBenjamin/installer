@@ -22,6 +22,7 @@ declare -A CATEGORY_MAP=(
   ["graphqljs"]="17-graphql-js.sh"
   ["cloudid"]="18-cloud-identity.sh"
   ["cloudposture"]="19-cloud-posture.sh"
+  ["socialeng"]="20-social-engineering.sh"
 )
 
 # Toolchains a category needs. install.sh runs the matching managers once,
@@ -46,6 +47,7 @@ declare -A CATEGORY_TOOLCHAINS=(
   ["graphqljs"]="golang uv"
   ["cloudid"]="golang uv"
   ["cloudposture"]="golang uv"
+  ["socialeng"]="uv"
 )
 
 # Categories installed when no --only/--skip is given. C2 is deliberately
