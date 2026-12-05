@@ -21,6 +21,7 @@ declare -A CATEGORY_MAP=(
   ["gem"]="16-gem-tools.sh"
   ["graphqljs"]="17-graphql-js.sh"
   ["cloudid"]="18-cloud-identity.sh"
+  ["cloudposture"]="19-cloud-posture.sh"
 )
 
 # Toolchains a category needs. install.sh runs the matching managers once,
@@ -44,6 +45,7 @@ declare -A CATEGORY_TOOLCHAINS=(
   ["gem"]="ruby"
   ["graphqljs"]="golang uv"
   ["cloudid"]="golang uv"
+  ["cloudposture"]="golang uv"
 )
 
 # Categories installed when no --only/--skip is given. C2 is deliberately
@@ -66,6 +68,7 @@ ALL_CATEGORIES=(
   "gem"
   "graphqljs"
   "cloudid"
+  "cloudposture"
 )
 
 # Categories excluded from --minimal runs: heavy downloads, compilers, or

@@ -57,6 +57,9 @@ EXPECTED_CMDS=(
 
   # Cloud identity
   aws pacu enumerate-iam cloudfox az azurehound roadrecon roadtx
+
+  # Container / cloud posture
+  trivy kube-hunter kubescape scout
 )
 
 # tool -> category (must match config/categories.sh)
@@ -97,6 +100,9 @@ declare -A CMD_CATEGORY=(
 
   [aws]=cloudid [pacu]=cloudid [enumerate-iam]=cloudid [cloudfox]=cloudid
   [az]=cloudid [azurehound]=cloudid [roadrecon]=cloudid [roadtx]=cloudid
+
+  [trivy]=cloudposture [kube-hunter]=cloudposture [kubescape]=cloudposture
+  [scout]=cloudposture
 
   [hashcat]=passwords [john]=passwords [hydra]=passwords [fcrackzip]=passwords
   [pdfcrack]=passwords [haiti]=passwords [nth]=passwords [cewl]=passwords
@@ -188,4 +194,7 @@ declare -A CMD_CHECKS=(
   [aws]="--version" [pacu]="--help" [enumerate-iam]=""
   [cloudfox]="--version" [az]="version" [azurehound]="version"
   [roadrecon]="--help" [roadtx]="--help"
+
+  [trivy]="--version" [kube-hunter]="--help" [kubescape]="version"
+  [scout]="--help"
 )
