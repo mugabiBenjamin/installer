@@ -34,17 +34,10 @@ install_secretfinder() {
     "${TOOLS_DIR}/SecretFinder" "requirements.txt" "SecretFinder.py" "${OSINT_BIN}/secretfinder"
 }
 
-install_photon() {
-  _LAST_ARTIFACT_DIR="${TOOLS_DIR}/photon"
-  install_git_uv_tool "https://github.com/s0md3v/Photon.git" \
-    "${TOOLS_DIR}/photon" "requirements.txt" "photon.py" "${OSINT_BIN}/photon"
-}
-
 section "Active Enumeration Utilities"
 
 ensure_cmd dnsrecon uv_tool_install dnsrecon dnsrecon dnsrecon
 ensure_cmd dnsenum apt_install dnsenum
-ensure_cmd fierce uv_tool_install fierce fierce fierce
 ensure_cmd wafw00f uv_tool_install wafw00f wafw00f wafw00f
 ensure_cmd arjun uv_tool_install arjun arjun arjun
 ensure_cmd paramspider uv_tool_install paramspider "git+https://github.com/devanshbatham/ParamSpider.git" paramspider
@@ -54,12 +47,12 @@ section "Python Discovery Scripts"
 
 ensure_artifact linkfinder "${TOOLS_DIR}/LinkFinder" install_linkfinder
 ensure_artifact secretfinder "${TOOLS_DIR}/SecretFinder" install_secretfinder
-ensure_artifact photon "${TOOLS_DIR}/photon" install_photon
 
 section "Go Discovery Scripts"
 
 ensure_cmd dalfox go_install github.com/hahwul/dalfox/v2
 ensure_cmd metabigor go_install github.com/j3ssie/metabigor
+ensure_cmd gau go_install github.com/lc/gau/v2/cmd/gau
 
 log "Module 03 (Active): Recon tools complete."
 

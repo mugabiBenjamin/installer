@@ -22,12 +22,6 @@ export DEBIAN_FRONTEND=noninteractive
 
 banner "Module 06: Web Application Attacks"
 
-install_xsstrike() {
-  _LAST_ARTIFACT_DIR="${TOOLS_DIR}/XSStrike"
-  install_git_uv_tool "https://github.com/s0md3v/XSStrike.git" \
-    "${TOOLS_DIR}/XSStrike" "requirements.txt" "xsstrike.py" "${OSINT_BIN}/xsstrike"
-}
-
 install_jwt_tool() {
   _LAST_ARTIFACT_DIR="${TOOLS_DIR}/jwt_tool"
   install_git_uv_tool "https://github.com/ticarpi/jwt_tool.git" \
@@ -57,7 +51,6 @@ ensure_cmd interactsh-client go_install github.com/projectdiscovery/interactsh/c
 section "Python Web Attack Frameworks"
 
 ensure_cmd corscanner uv_tool_install corscanner corscanner corscanner
-ensure_artifact xsstrike "${TOOLS_DIR}/XSStrike" install_xsstrike
 ensure_artifact jwt_tool "${TOOLS_DIR}/jwt_tool" install_jwt_tool
 ensure_artifact commix "${TOOLS_DIR}/commix" install_commix
 ensure_artifact ghauri "${TOOLS_DIR}/ghauri" install_ghauri

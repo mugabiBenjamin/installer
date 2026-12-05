@@ -25,7 +25,7 @@ EXPECTED_CMDS=(
   shodan censys cloud_enum theHarvester spiderfoot recon-ng sherlock trufflehog assetfinder waybackurls holehe crosslinked
 
   # Recon active
-  dnsrecon dnsenum fierce wafw00f arjun paramspider linkfinder secretfinder git-dumper dalfox metabigor photon
+  dnsrecon dnsenum wafw00f arjun paramspider linkfinder secretfinder git-dumper dalfox metabigor gau
 
   # Windows / AD
   impacket-secretsdump impacket-psexec impacket-wmiexec evil-winrm nxc kerbrute enum4linux-ng ldapdomaindump pypykatz bloodhound-cli bloodhound-python ligolo-proxy chisel pwncat
@@ -37,7 +37,7 @@ EXPECTED_CMDS=(
   aircrack-ng airodump-ng hcxpcapngtool hcxdumptool
 
   # Web attacks
-  xsstrike jwt_tool commix byp4xx interactsh-client corscanner ghauri
+  jwt_tool commix byp4xx interactsh-client corscanner ghauri
 
   # Network attacks
   responder mitm6 bettercap coercer petitpotam
@@ -71,9 +71,9 @@ declare -A CMD_CATEGORY=(
   [shodan]=recon [censys]=recon [cloud_enum]=recon [theHarvester]=recon
   [spiderfoot]=recon [recon-ng]=recon [sherlock]=recon [trufflehog]=recon
   [assetfinder]=recon [waybackurls]=recon [holehe]=recon [crosslinked]=recon
-  [dnsrecon]=recon [dnsenum]=recon [fierce]=recon [wafw00f]=recon
+  [dnsrecon]=recon [dnsenum]=recon [wafw00f]=recon
   [arjun]=recon [paramspider]=recon [linkfinder]=recon [secretfinder]=recon
-  [git-dumper]=recon [dalfox]=recon [metabigor]=recon [photon]=recon
+  [git-dumper]=recon [dalfox]=recon [metabigor]=recon [gau]=recon
 
   [impacket-secretsdump]=windows [impacket-psexec]=windows
   [impacket-wmiexec]=windows [evil-winrm]=windows [nxc]=windows
@@ -88,7 +88,7 @@ declare -A CMD_CATEGORY=(
   [aircrack-ng]=wireless [airodump-ng]=wireless [hcxpcapngtool]=wireless
   [hcxdumptool]=wireless
 
-  [xsstrike]=webattacks [jwt_tool]=webattacks [commix]=webattacks
+  [jwt_tool]=webattacks [commix]=webattacks
   [byp4xx]=webattacks [interactsh-client]=webattacks [corscanner]=webattacks
   [ghauri]=webattacks
 
@@ -129,9 +129,9 @@ declare -A CMD_CHECKS=(
   [trufflehog]="--version" [assetfinder]="" [waybackurls]="" [holehe]=""
   [crosslinked]=""
 
-  [dnsrecon]="" [dnsenum]="" [fierce]="" [wafw00f]="--version" [arjun]=""
+  [dnsrecon]="" [dnsenum]="" [wafw00f]="--version" [arjun]=""
   [paramspider]="" [linkfinder]="" [secretfinder]="" [git-dumper]=""
-  [dalfox]="version" [metabigor]="" [photon]=""
+  [dalfox]="version" [metabigor]="" [gau]="--version"
 
   [impacket-secretsdump]="-h" [impacket-psexec]="-h" [impacket-wmiexec]="-h"
   [evil-winrm]="--version" [nxc]="--version" [kerbrute]="version"
@@ -144,7 +144,7 @@ declare -A CMD_CHECKS=(
 
   [aircrack-ng]="" [airodump-ng]="" [hcxpcapngtool]="" [hcxdumptool]=""
 
-  [xsstrike]="" [jwt_tool]="" [commix]="" [byp4xx]=""
+  [jwt_tool]="" [commix]="" [byp4xx]=""
   [interactsh-client]="-version" [corscanner]="" [ghauri]=""
 
   [responder]="" [mitm6]="" [bettercap]="" [coercer]="" [petitpotam]="-h"
