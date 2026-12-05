@@ -172,10 +172,38 @@ mamba_install() {
   return 1
 }
 
+uv_python_for() {
+  # uv_python_for <tool> -> interpreter version for that tool
+  local tool="$1"
+  if declare -p TOOL_PYTHON_PIN >/dev/null 2>&1 && [ -n "${TOOL_PYTHON_PIN[$tool]:-}" ]; then
+    printf '%s' "${TOOL_PYTHON_PIN[$tool]}"
+    return 0
+  fi
+  printf '%s' "${PYTHON_PIN:-3.12}"
+}
+
+# _uv_tool_repair <venv_dir> <binary>
+# Some legacy tools still import pkg_resources, which uv venvs do not include.
+# Detect it from the probe output and add the compatibility setuptools.
+_uv_tool_repair() {
+  local venv_dir="$1" binary="$2" out
+  [ -x "${venv_dir}/bin/${binary}" ] || return 0
+  out="$(timeout 10 "${venv_dir}/bin/${binary}" --version </dev/null 2>&1 || true)"
+  case "${out}" in
+    *pkg_resources*)
+      warn "${binary}: legacy pkg_resources import — installing setuptools<81"
+      uv pip install --python "${venv_dir}/bin/python" 'setuptools<81' \
+        || warn "${binary}: setuptools compatibility install failed"
+      ;;
+  esac
+}
+
 uv_tool_install() {
   # uv_tool_install <name> <pkg> <binary> [link_name]
   local name="$1" pkg="$2" binary="$3" link_name="${4:-$3}"
   local tool_dir="${TOOLS_DIR}/${name}"
+  local py
+  py="$(uv_python_for "${name}")"
 
   _LAST_INSTALL_METHOD="uv"
   _LAST_ARTIFACT_DIR="${tool_dir}"
@@ -189,9 +217,10 @@ uv_tool_install() {
   sudo mkdir -p "${tool_dir}" || return 1
   sudo chown "$USER":"$USER" "${tool_dir}" || return 1
 
-  if uv venv --clear --python "${PYTHON_PIN:-3.12}" "${tool_dir}/.venv" \
+  if uv venv --clear --python "${py}" "${tool_dir}/.venv" \
     && uv pip install --python "${tool_dir}/.venv/bin/python" "${pkg}" \
     && sudo ln -sf "${tool_dir}/.venv/bin/${binary}" "${OSINT_BIN}/${link_name}"; then
+    _uv_tool_repair "${tool_dir}/.venv" "${binary}"
     log "${name} installed (${OSINT_BIN}/${link_name})"
     return 0
   fi
@@ -200,9 +229,11 @@ uv_tool_install() {
 }
 
 uv_venv_create() {
-  # uv_venv_create <dir> [venv_name]
-  local dir="$1" venv="${2:-.venv}"
-  ( cd "${dir}" && uv venv --clear --python "${PYTHON_PIN:-3.12}" "${venv}" )
+  # uv_venv_create <dir> [venv_name] [tool]
+  local dir="$1" venv="${2:-.venv}" tool="${3:-}"
+  local py
+  py="$(uv_python_for "${tool}")"
+  ( cd "${dir}" && uv venv --clear --python "${py}" "${venv}" )
 }
 
 uv_pip_install_in() {

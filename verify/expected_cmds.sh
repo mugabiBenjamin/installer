@@ -22,10 +22,11 @@ EXPECTED_CMDS=(
   whatweb ffuf feroxbuster httpx nuclei dnsx katana kr sqlmap
 
   # Recon passive
-  shodan censys cloud_enum theHarvester spiderfoot recon-ng sherlock trufflehog assetfinder waybackurls holehe crosslinked
+  shodan censys cloud_enum theHarvester spiderfoot recon-ng sherlock trufflehog assetfinder waybackurls holehe crosslinked h8mail gitleaks chaos
 
   # Recon active
   dnsrecon dnsenum wafw00f arjun paramspider linkfinder secretfinder git-dumper dalfox metabigor gau
+  massdns puredns gowitness alterx asnmap cdncheck
 
   # Windows / AD
   impacket-secretsdump impacket-psexec impacket-wmiexec evil-winrm nxc kerbrute enum4linux-ng ldapdomaindump pypykatz bloodhound-cli bloodhound-python ligolo-proxy chisel pwncat
@@ -71,9 +72,12 @@ declare -A CMD_CATEGORY=(
   [shodan]=recon [censys]=recon [cloud_enum]=recon [theHarvester]=recon
   [spiderfoot]=recon [recon-ng]=recon [sherlock]=recon [trufflehog]=recon
   [assetfinder]=recon [waybackurls]=recon [holehe]=recon [crosslinked]=recon
+  [h8mail]=recon [gitleaks]=recon [chaos]=recon
   [dnsrecon]=recon [dnsenum]=recon [wafw00f]=recon
   [arjun]=recon [paramspider]=recon [linkfinder]=recon [secretfinder]=recon
   [git-dumper]=recon [dalfox]=recon [metabigor]=recon [gau]=recon
+  [massdns]=recon [puredns]=recon [gowitness]=recon [alterx]=recon
+  [asnmap]=recon [cdncheck]=recon
 
   [impacket-secretsdump]=windows [impacket-psexec]=windows
   [impacket-wmiexec]=windows [evil-winrm]=windows [nxc]=windows
@@ -124,14 +128,17 @@ declare -A CMD_CHECKS=(
   [httpx]="-version" [nuclei]="-version" [dnsx]="-version"
   [katana]="-version" [kr]="" [sqlmap]="--version" [subfinder]="-version"
 
-  [shodan]="--version" [censys]="--version" [cloud_enum]=""
+  [shodan]="--help" [censys]="--version" [cloud_enum]=""
   [theHarvester]="" [spiderfoot]="" [recon-ng]="" [sherlock]="--version"
+  [h8mail]="" [gitleaks]="version" [chaos]=""
   [trufflehog]="--version" [assetfinder]="" [waybackurls]="" [holehe]=""
   [crosslinked]=""
 
   [dnsrecon]="" [dnsenum]="" [wafw00f]="--version" [arjun]=""
   [paramspider]="" [linkfinder]="" [secretfinder]="" [git-dumper]=""
   [dalfox]="version" [metabigor]="" [gau]="--version"
+  [massdns]="" [puredns]="" [gowitness]="version" [alterx]="-version"
+  [asnmap]="-version" [cdncheck]="-version"
 
   [impacket-secretsdump]="-h" [impacket-psexec]="-h" [impacket-wmiexec]="-h"
   [evil-winrm]="--version" [nxc]="--version" [kerbrute]="version"

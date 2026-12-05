@@ -54,6 +54,29 @@ ensure_cmd dalfox go_install github.com/hahwul/dalfox/v2
 ensure_cmd metabigor go_install github.com/j3ssie/metabigor
 ensure_cmd gau go_install github.com/lc/gau/v2/cmd/gau
 
+section "Resolution & Visual Recon"
+
+install_massdns() {
+  if apt_install massdns; then
+    return 0
+  fi
+  # No massdns package in the target Ubuntu release; build it instead.
+  local dir="${TOOLS_DIR}/massdns"
+  _LAST_ARTIFACT_DIR="${dir}"
+  clone_or_update "https://github.com/blechschmidt/massdns.git" "${dir}" || return 1
+  build_in_dir "${dir}" || return 1
+  [ -x "${dir}/bin/massdns" ] || { warn "massdns build produced no bin/massdns"; return 1; }
+  sudo ln -sf "${dir}/bin/massdns" "${OSINT_BIN}/massdns"
+  _LAST_INSTALL_METHOD="build"
+}
+
+ensure_artifact massdns "${TOOLS_DIR}/massdns" install_massdns
+ensure_cmd puredns go_install github.com/d3mondev/puredns/v2
+ensure_cmd gowitness go_install github.com/sensepost/gowitness
+ensure_cmd alterx go_install github.com/projectdiscovery/alterx/cmd/alterx
+ensure_cmd asnmap go_install github.com/projectdiscovery/asnmap/cmd/asnmap
+ensure_cmd cdncheck go_install github.com/projectdiscovery/cdncheck/cmd/cdncheck
+
 log "Module 03 (Active): Recon tools complete."
 
 module_finish "Module 03"

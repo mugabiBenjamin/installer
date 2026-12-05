@@ -26,9 +26,14 @@ banner "Module 03 (Passive): Reconnaissance & OSINT"
 
 install_theharvester() {
   local dir="${TOOLS_DIR}/theHarvester"
+  local py
+  py="$(uv_python_for theHarvester)"
   _LAST_ARTIFACT_DIR="${dir}"
   clone_or_update "https://github.com/laramies/theHarvester.git" "${dir}" || return 1
-  ( cd "${dir}" && UV_PYTHON="${PYTHON_PIN:-3.12}" uv sync ) \
+  # Upstream requires-python is >=3.14, newer than PYTHON_PIN, so provision the
+  # per-tool interpreter before syncing.
+  uv python install "${py}" || { warn "theHarvester: uv python install ${py} failed"; return 1; }
+  ( cd "${dir}" && UV_PYTHON="${py}" uv sync ) \
     || { warn "theHarvester uv sync failed"; return 1; }
   sudo ln -sf "${dir}/.venv/bin/theHarvester" "${OSINT_BIN}/theHarvester" || return 1
 }
@@ -103,6 +108,27 @@ section "Go Passive Recon Tools"
 
 ensure_cmd assetfinder go_install github.com/tomnomnom/assetfinder
 ensure_cmd waybackurls go_install github.com/tomnomnom/waybackurls
+ensure_cmd chaos go_install github.com/projectdiscovery/chaos-client/cmd/chaos
+
+section "Breach & Secret Scanning"
+
+install_gitleaks() {
+  local url
+  # Assets switched from amd64 to x64 naming; accept both.
+  url=$(fetch_latest_github_release "gitleaks/gitleaks" "linux_x64\\.tar\\.gz" "arm\\|x32")
+  if [ -z "${url:-}" ]; then
+    url=$(fetch_latest_github_release "gitleaks/gitleaks" "linux_amd64\\.tar\\.gz" "arm\\|x32")
+  fi
+  if [ -z "${url:-}" ]; then
+    warn "Could not resolve gitleaks release URL"
+    return 1
+  fi
+  _LAST_INSTALL_METHOD="github"
+  download_and_extract_tar "${url}" "${OSINT_BIN}" "gitleaks"
+}
+
+ensure_cmd h8mail uv_tool_install h8mail h8mail h8mail
+ensure_cmd gitleaks install_gitleaks
 
 section "Configuration Templates"
 
