@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# /opt/tools/installer/config/categories.sh
+# config/categories.sh
 # Category short-names mapping & default run lists
 
 declare -A CATEGORY_MAP=(
@@ -19,9 +19,39 @@ declare -A CATEGORY_MAP=(
   ["cargo"]="14-cargo-tools.sh"
   ["mamba"]="15-mamba-tools.sh"
   ["gem"]="16-gem-tools.sh"
+  ["graphqljs"]="17-graphql-js.sh"
+  ["cloudid"]="18-cloud-identity.sh"
+  ["cloudposture"]="19-cloud-posture.sh"
+  ["socialeng"]="20-social-engineering.sh"
 )
 
-# Default run list (excludes C2 framework module by default)
+# Toolchains a category needs. install.sh runs the matching managers once,
+# before any module, so modules never install a language runtime themselves.
+declare -A CATEGORY_TOOLCHAINS=(
+  ["network"]="golang"
+  ["web"]="golang"
+  ["recon"]="golang uv"
+  ["windows"]="golang uv ruby"
+  ["postexploit"]=""
+  ["webattacks"]="golang uv"
+  ["netattacks"]="uv"
+  ["passwords"]="uv ruby"
+  ["wireless"]=""
+  ["c2"]="golang"
+  ["re"]="uv"
+  ["wordlists"]=""
+  ["config"]=""
+  ["cargo"]="rust"
+  ["mamba"]="mamba"
+  ["gem"]="ruby"
+  ["graphqljs"]="golang uv"
+  ["cloudid"]="golang uv"
+  ["cloudposture"]="golang uv"
+  ["socialeng"]="uv"
+)
+
+# Categories installed when no --only/--skip is given. C2 is deliberately
+# excluded; it requires an explicit `--only c2`.
 ALL_CATEGORIES=(
   "network"
   "web"
@@ -38,4 +68,23 @@ ALL_CATEGORIES=(
   "cargo"
   "mamba"
   "gem"
+  "graphqljs"
+  "cloudid"
+  "cloudposture"
+)
+
+# Categories excluded from --minimal runs: heavy downloads, compilers, or
+# large artifacts with no small-scale CTF value.
+MINIMAL_EXCLUDED=(
+  "c2"
+  "wordlists"
+  "mamba"
+  "postexploit"
+)
+
+# Categories verification sweeps unless explicitly requested. Mirrors the
+# ALL_CATEGORIES exclusion and is re-used by verify/.
+OPTIONAL_CATEGORIES=(
+  "c2"
+  "socialeng"
 )

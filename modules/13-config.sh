@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
-# /opt/tools/installer/modules/13-config.sh
+# modules/13-config.sh
 # Phase 11 Module: Shell & Tool Quality-of-Life Configurations
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=config/defaults.sh
 source "${SCRIPT_DIR}/config/defaults.sh"
+# shellcheck source=lib/log.sh
 source "${SCRIPT_DIR}/lib/log.sh"
+# shellcheck source=lib/env.sh
 source "${SCRIPT_DIR}/lib/env.sh"
 
 banner "Module 13: Environment Configurations"
 
 section "Tmux Configuration"
 
-if [ ! -f "${HOME}/.tmux.conf" ]; then
-  log "Creating baseline ~/.tmux.conf..."
-  cat << 'EOF' > "${HOME}/.tmux.conf" || warn "Failed to write ~/.tmux.conf"
+if [ ! -f "${TMUX_CONF}" ]; then
+  log "Creating baseline ${TMUX_CONF}..."
+  cat << 'EOF' > "${TMUX_CONF}" || warn "Failed to write ${TMUX_CONF}"
 # Reassign prefix to Ctrl-a
 set -g prefix C-a
 unbind C-b
@@ -37,14 +40,14 @@ unbind %
 set -g status-right '#H | %Y-%m-%d %H:%M '
 EOF
 else
-  log "~/.tmux.conf already exists — skipping baseline creation"
+  log "${TMUX_CONF} already exists — skipping baseline creation"
 fi
 
 section "Vim Configuration"
 
-if [ ! -f "${HOME}/.vimrc" ]; then
-  log "Creating baseline ~/.vimrc..."
-  cat << 'EOF' > "${HOME}/.vimrc" || warn "Failed to write ~/.vimrc"
+if [ ! -f "${VIMRC}" ]; then
+  log "Creating baseline ${VIMRC}..."
+  cat << 'EOF' > "${VIMRC}" || warn "Failed to write ${VIMRC}"
 " Syntax highlighting
 syntax on
 
@@ -63,29 +66,27 @@ set noswapfile
 filetype plugin indent on
 EOF
 else
-  log "~/.vimrc already exists — skipping baseline creation"
+  log "${VIMRC} already exists — skipping baseline creation"
 fi
 
 section "ZSH Tweaks & Profile Loading"
 
-ZSHRC="${HOME}/.zshrc"
-
 if [ -f "${ZSHRC}" ]; then
   log "Applying Oh-My-Zsh alias collision fixes..."
-  
-  # 'gau' (GetAllUrls) and 'gf' (GrepBugs/GrepFilter) often conflict with Oh-My-Zsh git aliases
+
+  # 'gau' (GetAllUrls) and 'gf' (GrepBugs/GrepFilter) often conflict with
+  # Oh-My-Zsh git aliases.
   if ! grep -qF "unalias gau" "${ZSHRC}" 2>/dev/null; then
-    echo "unalias gau 2>/dev/null || true" >> "${ZSHRC}" || warn "Failed to append gau unalias to .zshrc"
+    echo "unalias gau 2>/dev/null || true" >> "${ZSHRC}" || warn "Failed to append gau unalias to ${ZSHRC}"
   fi
-  
+
   if ! grep -qF "unalias gf" "${ZSHRC}" 2>/dev/null; then
-    echo "unalias gf 2>/dev/null || true" >> "${ZSHRC}" || warn "Failed to append gf unalias to .zshrc"
+    echo "unalias gf 2>/dev/null || true" >> "${ZSHRC}" || warn "Failed to append gf unalias to ${ZSHRC}"
   fi
 else
-  log "~/.zshrc not found — skipping ZSH alias tweaks"
+  log "${ZSHRC} not found — skipping ZSH alias tweaks"
 fi
 
-# Ensure /etc/profile.d/ctf-tools.sh is loaded in zsh
 ensure_profile_sourced_in_zsh
 
 echo ""

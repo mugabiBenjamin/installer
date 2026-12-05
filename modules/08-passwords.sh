@@ -1,17 +1,38 @@
 #!/usr/bin/env bash
-# /opt/tools/installer/modules/08-passwords.sh
+# modules/08-passwords.sh
 # Phase 4 Module: Password Cracking & Wordlist Generators
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=config/defaults.sh
 source "${SCRIPT_DIR}/config/defaults.sh"
+# shellcheck source=lib/log.sh
 source "${SCRIPT_DIR}/lib/log.sh"
+# shellcheck source=lib/pkg.sh
 source "${SCRIPT_DIR}/lib/pkg.sh"
+# shellcheck source=lib/git.sh
 source "${SCRIPT_DIR}/lib/git.sh"
+# shellcheck source=managers/uv.sh
 source "${SCRIPT_DIR}/managers/uv.sh"
 
 banner "Module 08: Password Cracking & Analysis"
+
+install_cupp() {
+  _LAST_ARTIFACT_DIR="${TOOLS_DIR}/cupp"
+  # cupp has no requirements file.
+  install_git_uv_tool "https://github.com/Mebus/cupp.git" \
+    "${TOOLS_DIR}/cupp" "" "cupp.py" "${OSINT_BIN}/cupp"
+}
+
+install_username_anarchy() {
+  local dir="${TOOLS_DIR}/username-anarchy"
+  _LAST_ARTIFACT_DIR="${dir}"
+  clone_or_update "https://github.com/urbanadventurer/username-anarchy.git" "${dir}" || return 1
+  [ -x "${dir}/username-anarchy" ] || { warn "username-anarchy script missing"; return 1; }
+  sudo ln -sf "${dir}/username-anarchy" "${OSINT_BIN}/username-anarchy"
+  _LAST_INSTALL_METHOD="git"
+}
 
 section "Core Crackers"
 
@@ -29,27 +50,10 @@ ensure_cmd nth uv_tool_install name-that-hash name-that-hash nth
 
 section "Custom Wordlist Generation"
 
-if ! command -v cewl >/dev/null 2>&1; then
-  sudo apt install -y cewl 2>/dev/null || gem_install cewl
-else
-  warn "cewl already installed — skipping"
-fi
-
-if ! command -v cupp >/dev/null 2>&1; then
-  install_git_uv_tool "https://github.com/Mebus/cupp.git" "${TOOLS_DIR}/cupp" "" "cupp.py" "${OSINT_BIN}/cupp"
-else
-  warn "cupp already installed — skipping"
-fi
-
-if ! command -v username-anarchy >/dev/null 2>&1; then
-  log "Installing username-anarchy..."
-  clone_or_update "https://github.com/urbanadventurer/username-anarchy.git" "${TOOLS_DIR}/username-anarchy"
-  if [ -x "${TOOLS_DIR}/username-anarchy/username-anarchy" ]; then
-    sudo ln -sf "${TOOLS_DIR}/username-anarchy/username-anarchy" "${OSINT_BIN}/username-anarchy"
-    log "username-anarchy installed (${OSINT_BIN}/username-anarchy)"
-  fi
-else
-  warn "username-anarchy already installed — skipping"
-fi
+ensure_cmd cewl apt_or_gem_install cewl cewl
+ensure_artifact cupp "${TOOLS_DIR}/cupp" install_cupp
+ensure_artifact username-anarchy "${TOOLS_DIR}/username-anarchy" install_username_anarchy
 
 log "Module 08: Password tools complete."
+
+module_finish "Module 08"

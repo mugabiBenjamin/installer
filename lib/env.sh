@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# /opt/tools/installer/lib/env.sh
-# PATH exports, profile persistence, and shell configuration integration
+# lib/env.sh
+# PATH exports, profile persistence, and shell configuration integration.
 
-PROFILE_D="/etc/profile.d/ctf-tools.sh"
+PROFILE_D="${PROFILE_D:-/etc/profile.d/ctf-tools.sh}"
 
 # Parse a KEY=VALUE dotenv file without sourcing it. This keeps .env from
 # executing arbitrary shell code and avoids accidentally printing values.
@@ -74,10 +74,10 @@ persist_line() {
 }
 
 ensure_profile_sourced_in_zsh() {
-  local zshrc="${HOME}/.zshrc"
+  local zshrc="${ZSHRC:-${HOME}/.zshrc}"
   if [ -f "$zshrc" ]; then
     if ! grep -qF 'ctf-tools.sh' "$zshrc" 2>/dev/null; then
-      printf '\nsource /etc/profile.d/ctf-tools.sh\n' >> "$zshrc"
+      printf '\n[ -f %s ] && source %s\n' "${PROFILE_D}" "${PROFILE_D}" >> "$zshrc"
       log "Added ctf-tools.sh source to $zshrc"
     else
       warn "ctf-tools.sh already sourced in $zshrc — skipping"
@@ -86,12 +86,20 @@ ensure_profile_sourced_in_zsh() {
 }
 
 export_path() {
-  local dir="$1"
+  local dir="$1" mode="${2:-prepend}"
   case ":${PATH}:" in
     *":${dir}:"*) ;;
     *)
-      export PATH="${dir}:${PATH}"
-      persist_line "${dir}" "export PATH=\"${dir}:\${PATH}\""
+      if [ "${mode}" = "append" ]; then
+        # Appending keeps low-priority runtimes (Mamba) from shadowing tools
+        # installed earlier in the chain. Miniforge ships binaries such as
+        # `httpx` that would otherwise hide ProjectDiscovery's scanner.
+        export PATH="${PATH}:${dir}"
+        persist_line "${dir}" "export PATH=\"\${PATH}:${dir}\""
+      else
+        export PATH="${dir}:${PATH}"
+        persist_line "${dir}" "export PATH=\"${dir}:\${PATH}\""
+      fi
       ;;
   esac
 }

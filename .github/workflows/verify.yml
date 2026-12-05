@@ -1,0 +1,26 @@
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  syntax-and-wiring:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: bash -n over every script
+        run: |
+          mapfile -t files < <(git ls-files '*.sh')
+          printf 'checking %d script(s)\n' "${#files[@]}"
+          bash -n "${files[@]}"
+
+      - name: shellcheck (errors only)
+        run: |
+          mapfile -t files < <(git ls-files '*.sh')
+          shellcheck --severity=error -x "${files[@]}"
+
+      - name: verify wiring (expected tools, categories, probes)
+        run: bash verify/verify.sh --list
