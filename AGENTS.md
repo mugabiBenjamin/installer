@@ -1,56 +1,75 @@
 # AGENTS.md
 
-Bash-only installer for Debian/Ubuntu CTF and pentest tooling. No package manifest, tests, linter, or CI. "Verification" is just `command -v` checks against `verify/expected_cmds.sh` (currently 124 expected commands).
+Bash-only installer for Debian/Ubuntu CTF and pentest tooling. No package manifest and no local test suite. CI (`.github/workflows/verify.yml`) runs `bash -n`, ShellCheck (errors only), and a wiring check. "Verification" means 4-state probes against `verify/expected_cmds.sh` (currently 161 expected commands).
 
 `AGENTS.md` is the committed, machine-facing counterpart to `README.md`. Keep it portable and review it when installer conventions change.
 
 ## Commands
 
-- Syntax check (the only fast check): `bash -n install.sh config/*.sh lib/*.sh managers/*.sh modules/*.sh verify/*.sh`
-- Optional lint: run `shellcheck -x` on changed scripts when available; the repo does not install ShellCheck.
+- Syntax check (the only fast local check): `bash -n install.sh config/*.sh lib/*.sh managers/*.sh modules/*.sh verify/*.sh`
+- Lint: `mapfile -t f < <(git ls-files '*.sh'); shellcheck --severity=error -x "${f[@]}"`
+- Wiring check: `bash verify/verify.sh --list` (one line per tool: name, category, probe).
 - Full run: `bash install.sh` as a normal sudo-capable user. Do not use `sudo bash install.sh`: modules call `sudo` internally and use `$USER`/`$HOME`, which become root under sudo.
 - Focused runs:
   - `bash install.sh --only web,passwords`
   - `bash install.sh --skip windows,wireless`
+  - `bash install.sh --minimal`
   - `bash modules/08-passwords.sh` — modules and managers are standalone
-- Verify installed tools: `bash verify/verify.sh`. It checks globally; `--category` is parsed but ignored. It exits 1 if any expected binary is missing.
-- `install.sh` always runs `verify/verify.sh` at the end, even for `--only`/`--skip`, so partial runs end with missing-binary warnings but still exit 0.
+- Verify installed tools: `bash verify/verify.sh [--only <categories>] [--list]`. `--category` is an alias for `--only`. It exits 1 when any selected tool is `ABSENT`, `PARTIAL`, or `BROKEN`.
+- `install.sh` runs the managers required by the selected categories, then modules, then `verify/verify.sh --only <selected>`. It exits non-zero when a module failed or a selected tool is unusable.
 
 Scripts are committed without the executable bit (`100644`), so invoke them with `bash`, not `./`.
+
+## Architecture rules
+
+- Install logic lives only in `lib/pkg.sh` and `managers/`. Verification lives only in `lib/verify.sh` and `verify/`. State lives only in `lib/state.sh`.
+- Modules call `ensure_cmd` / `ensure_artifact` / `ensure_dir` / `ensure_file`. Do not add a module-level `command -v` guard outside those helpers.
+- Every install attempt writes `${STATE_DIR}/<tool>.state`. Status is `ABSENT`, `PARTIAL`, `BROKEN`, or `OK`; verification reads live state, never the ledger alone.
+- Wrappers return non-zero on real failure. Modules must end with `module_finish "<label>"` so a module cannot exit 0 after a broken install. Only `uv`, `go`, and `git` are hard stops (`err`).
+- Python tooling goes through uv only: no `pip`, no `python3 -m venv`, no `exec python3 script.py`. Every `uv venv` must pass `--python "${PYTHON_PIN}"`.
+- All paths, URLs, and version pins belong in `config/defaults.sh` / `config/versions.sh` (environment-overridable), not in modules.
 
 ## Wiring gotchas
 
 - `modules/00-bootstrap.sh` is not in `CATEGORY_MAP`; `install.sh` never runs it. Run it manually first on a fresh host.
-- `managers/*.sh` only define functions when sourced; nothing calls `install_golang`, `install_homebrew`, `install_uv`, `install_rust`, or `install_mamba`. Run the manager scripts manually before modules that use `go_install`, `uv_tool_install`, `brew_install`, or `cargo_install`; otherwise those helpers warn and return success.
-- Each module runs in a child `bash`, so PATH and exports do not carry between modules. `lib/env.sh` persists to `/etc/profile.d/ctf-tools.sh`; it does not update the running installer.
-- `--no-ghidra` and `--no-pwndbg` assign non-exported variables in `install.sh`, so module 11 still sees the defaults (`true`). `--minimal` is parsed but unused.
-- `config/defaults.sh` hard-codes `/opt/tools/installer`, `/opt/tools`, and system paths. These are canonical project paths, not personal paths. Moving the repo requires editing it.
-- `--only c2` is required for module 10; C2 is intentionally absent from `ALL_CATEGORIES`.
-- Scripts use `set -uo pipefail` (no `-e`), and helpers convert failures to `warn` and return 0. Exit status alone cannot prove success — inspect logs and run `verify/verify.sh`.
-- `config/versions.sh` is not sourced anywhere; its pins are inert.
-- `lib/github.sh` sources `lib/trap.sh`, and `lib/trap.sh` preserves `CLEANUP_FILES` when sourced again. `download_binary` downloads to a user-writable temp file and installs with `sudo install -Dm755`, so it works for destinations under `/usr/local/bin`.
-- `uv_tool_install <name> <pkg> <binary> [link_name]` checks the final link name for idempotency. Use the optional fourth argument when the virtualenv entry point and desired command name differ (for example `pwncat-cs` -> `pwncat`).
-- `install_git_uv_tool` skips `uv pip install -r` when the requirements path is empty. This supports stdlib-only scripts such as `cupp` and `commix`.
+- `install.sh` runs managers for `CATEGORY_TOOLCHAINS` before any module, in the fixed order `golang uv rust ruby homebrew mamba`. Sourcing `managers/*.sh` only defines functions; running the script installs the toolchain.
+- Each module runs in a child `bash`, so PATH and exports do not carry between modules. `install.sh` exports the toolchain PATH to children. `lib/env.sh` persists to `/etc/profile.d/ctf-tools.sh` for future shells.
+- `--no-ghidra`, `--no-pwndbg`, and `--minimal` are exported by `install.sh`, so child modules see the same values. Do not go back to non-exported assignments.
+- `--minimal` excludes `c2`, `wordlists`, `mamba`, and `postexploit`, and disables Ghidra/pwndbg inside `re`. It does not exclude `re`, `windows`, or the cloud/GraphQL categories.
+- `config/defaults.sh` derives `INSTALLER_DIR` from `BASH_SOURCE`; every path is overridable (`TOOLS_DIR`, `OSINT_BIN`, `STATE_DIR`, `TMP_DIR`, ...). Canonical `/opt/tools` values are defaults, not personal paths.
+- `config/versions.sh` is sourced by `config/defaults.sh`; its pins and URLs are live. Do not duplicate them inline.
+- Scripts use `set -uo pipefail` (no `-e`). Optional-tool failures warn and continue; `module_finish` aggregates them. Exit status alone cannot prove success — inspect warnings and `.state/`.
+- `--only c2` is required for module 10; C2 is intentionally absent from `ALL_CATEGORIES`. `socialeng` is also opt-in and listed in `OPTIONAL_CATEGORIES`; default verification skips both.
+- Privileged package commands must run with stdin from `/dev/null` (`apt-get`, `gem`, vendor scripts). Otherwise a child that prompts is stopped with `SIGTTIN` in a background process group and the installer hangs forever.
+- `lib/github.sh` sources `lib/trap.sh`, and `lib/trap.sh` preserves `CLEANUP_FILES` when sourced again. `download_binary` downloads to a user-writable temp file and installs with `sudo install -Dm755`.
+- `_find_archive_member` requires `-type f`: archives such as `cloudfox-linux-amd64.zip` contain a top-level directory with the same name as the binary inside it, and a plain `find -name` returns the directory first.
+- `fetch_latest_github_release` patterns must not end in `$`: GitHub API JSON lines end with `",`, so an anchored pattern never matches.
+- `uv_tool_install <name> <pkg> <binary> [link_name]` checks the final link name for idempotency. `uv_python_for <tool>` applies `TOOL_PYTHON_PIN` overrides.
+- `install_git_uv_tool` takes six arguments: repo, dir, requirements file, entry script/command, link path, and optional extra package. It skips `uv pip install -r` when the requirements path is empty.
 - `gem_install` installs `libreadline-dev` and `libedit-dev` when neither readline header exists, so native gems such as `evil-winrm` can compile.
 - `lib/env.sh` provides `load_env <path>`, which parses `KEY=VALUE` lines without sourcing the file. Module 03 loads the repo-root `.env` for recon credentials, never logs values, and treats a missing `.env` as normal.
 
 ## Verification set
 
-- `verify/expected_cmds.sh` currently contains 124 commands.
+- `verify/expected_cmds.sh` currently contains 161 commands across `EXPECTED_CMDS`, `CMD_CATEGORY`, and `CMD_CHECKS`.
+- Probe semantics: a string runs `timeout 5 <tool> <args> </dev/null`; `""` means presence-only (never invoke the binary); a missing `CMD_CHECKS` key defaults to `--version`.
+- Prefer presence-only over a wrong flag. A wrong flag reports a healthy tool as `BROKEN`, which is worse than an honest presence check.
 - `cloud_enum` and `bloodhound-cli` are expected; they are installed by modules 03 and 04.
 - `hcxpcapngtool` is the actual command provided by the `hcxtools` package. There is no `hcxtools` binary.
-- Partial runs still run the full verification and can report binaries that belong to skipped categories.
+- `--list` is the CI wiring check. It must print a category and a probe for every expected tool.
+- Partial runs verify only selected categories; the full default sweep skips `OPTIONAL_CATEGORIES`.
 
 ## Conventions for changes
 
-- New module: add `modules/NN-name.sh`, register it in both `CATEGORY_MAP` and (normally) `ALL_CATEGORIES` in `config/categories.sh`, and add expected binaries to `verify/expected_cmds.sh`.
+- New module: add `modules/NN-name.sh`, register it in `CATEGORY_MAP` and `CATEGORY_TOOLCHAINS`, add it to `ALL_CATEGORIES` unless it is opt-in, and add its binaries to all three `verify/expected_cmds.sh` structures.
 - Module filenames use `NN-name.sh`; the two `03-*` files are intentionally separate passive and active recon modules.
-- In modules, prefer `ensure_cmd <cmd> <installer> ...` with `apt_install`, `go_install`, `brew_install`, `cargo_install`, `uv_tool_install`, `gem_install`, or `mamba_install`; these implement the idempotency checks.
+- In modules, prefer `ensure_cmd <cmd> <installer> ...` with `apt_install`, `go_install`, `brew_install`, `cargo_install`, `uv_tool_install`, `gem_install`, or `mamba_install`. Use `ensure_artifact` for a repo/venv directory with no PATH binary, `ensure_dir` for wordlists/databases, and `ensure_file` for single downloaded files.
+- End every module with `module_finish "<label>"`.
 - Use `banner`/`section`/`log`/`warn`/`err` from `lib/log.sh` (`err` exits 1). Register temporary files with `register_tmp` from `lib/trap.sh` so cleanup runs.
 - `fetch_latest_github_release <owner/repo> <include-regex> [exclude-regex]` returns empty on failure; always guard with `[ -n "$URL" ]`.
 - Keep real credentials in `.env` (gitignored); commit only `.example.env` with empty placeholders. Never echo or log credential values.
 - Git history uses imperative, capitalized subjects (e.g. "Add installation logic for ..."), `feat/<area>` branches, and PR merges.
-- Do not commit `repomix-output.xml`, `install-*.log`, `*.log`, `.env`, or local `AGENTS.local.md` files; they are gitignored.
+- Do not commit `repomix-output.xml`, `install-*.log`, `*.log`, `.env`, `.state/`, or local `AGENTS.local.md` files; they are gitignored.
 - Keep per-directory agent instructions in nested `AGENTS.md` files when they apply to a subtree (`lib/AGENTS.md`, `modules/AGENTS.md`). Use `AGENTS.local.md` for machine-specific overrides.
 
 ## Module-specific notes
@@ -58,12 +77,23 @@ Scripts are committed without the executable bit (`100644`), so invoke them with
 - `cloud_enum` and `paramspider` are not published on PyPI. Install them from their Git repositories with `uv_tool_install`.
 - `haiti` is the `haiti-hash` Ruby gem, not a Python package.
 - Impacket upstream installs scripts as `psexec.py`, `wmiexec.py`, etc. The module creates `impacket-*` symlinks for those entry points, including `impacket-psexec`.
-- `pwncat-cs` 0.5.4 still imports `pkg_resources`; the module installs `setuptools<81`, writes a small import shim, and wraps it as `pwncat` on Python 3.12.
+- `pwncat-cs` still imports `pkg_resources`; the module installs `setuptools<81`, writes a small import shim, and wraps it as `pwncat` on Python 3.12. `_uv_tool_repair` detects this class of failure and retries with `setuptools<81`.
 - BloodHound CE is installed as `bloodhound-cli` and runs as a Docker stack. Do not re-add a standalone `bloodhound` binary download; BloodHound CE releases have no binary assets. Do not install host Neo4j for CE unless a separate legacy setup needs it.
 - Rubeus has no compiled GhostPack release asset. The fallback downloads the community-maintained SharpCollection build.
 - Rizin packages are not available in the target Ubuntu release; install the static x86_64 release archive under `${TOOLS_DIR}/rizin`.
 - Recon credentials are read from `.env`; module 03 writes theHarvester, Amass, Shodan, and Censys config files only when absent and preserves existing files.
 - `hcxtools` provides `hcxpcapngtool`, `hcxhashtool`, and related binaries, not a single `hcxtools` command.
+- `massdns` is not packaged for the target Ubuntu release; the module builds it from source. `exploitdb` is unavailable, so `searchsploit` has a fallback path in module 06.
+- `byp4xx` was replaced with `nomore403` (upstream stopped compiling), and `x8` was dropped (a pinned `time` crate no longer builds on current Rust). Do not reintroduce either.
+- `graphw00f` on PyPI is an unclaimed-name placeholder. Install it from `dolevf/graphw00f`; `graphql-cop` comes from its GitHub repo.
+- `cloudfox` is not on the Go module proxy and installs from its release zip. `kubescape` cannot be built with `go install` because its `go.mod` carries `replace` directives; use the release binary.
+- `trivy` is not on the Go module proxy; install the `Linux-64bit.tar.gz` release asset.
+- `azure-cli` (`az`) comes from Microsoft's installer script (`AZURE_CLI_INSTALL_URL`); there is no Ubuntu package. `gcloud` and `kubectl` have no Ubuntu package either and are documented as manual installs rather than faked.
+- `enumerate-iam` ships no requirements file and imports `boto3` directly; pass `boto3` as the extra package to `install_git_uv_tool`.
+- `gophish` and `evilginx` release zips store mode `0644`; set the exec bit explicitly and chown the tree to the operator. Their binaries resolve `static/`, `phishlets/`, and `redirectors/` relative to the working directory, so wrappers `cd` into the install directory.
+- The Social-Engineer Toolkit must start inside its checkout (it reads `src/core/config.baseline` relative to cwd) and refuses to run as non-root, so its wrapper checks and `cd`s.
+- `scout` is the ScoutSuite entry point; the package is `scoutsuite`. `setoolkit`, `gophish`, and `evilginx` are presence-only in verification because they need root or a server context.
+- `theHarvester` needs Python `>=3.14` while `PYTHON_PIN` is `3.12`; keep its `TOOL_PYTHON_PIN` override.
 
 ## Repository hygiene and safety
 
@@ -77,14 +107,14 @@ This repo installs offensive-security tooling and may be shared publicly. `AGENT
 - Real `install-*.log` contents. Logs are machine-specific and must stay gitignored.
 - Real `.env` contents. `.env` is local-only; `.example.env` is the tracked template. Do not put real keys in docs, examples, or generated config templates.
 
-The canonical `/opt/tools/...` paths are intentional project paths; keep them only where `config/defaults.sh` requires them. Use `AGENTS.local.md` for machine-specific overrides and keep it gitignored.
+The canonical `/opt/tools/...` paths are intentional project defaults; keep them only in `config/defaults.sh` and change them there. Use `AGENTS.local.md` for machine-specific overrides and keep it gitignored.
 
 A quick starting scan (review every match; this is not a substitute for judgment):
 
 ```bash
 grep -RInE '(/home/|/Users/|api[_-]?key|secret|token|BEGIN .*PRIVATE KEY)' \
   --exclude-dir=.git --exclude='.env' --exclude='.env.*' \
-  --exclude='*.log' --exclude='repomix-output.xml' .
+  --exclude='*.log' --exclude='repomix-output.xml' --exclude-dir=.state .
 ```
 
 If a secret is committed, remove it, rotate it, and rewrite history if necessary. Deleting it in a later commit is not enough.
