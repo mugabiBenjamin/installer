@@ -25,3 +25,4 @@ ensure_cmd hexyl cargo_install hexyl
 ensure_cmd tokei cargo_install tokei
 
 log "Module 14: Cargo tools complete."
+module_finish "Module 14"

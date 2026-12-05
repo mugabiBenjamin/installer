@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# /opt/tools/installer/lib/env.sh
-# PATH exports, profile persistence, and shell configuration integration
+# lib/env.sh
+# PATH exports, profile persistence, and shell configuration integration.
 
-PROFILE_D="/etc/profile.d/ctf-tools.sh"
+PROFILE_D="${PROFILE_D:-/etc/profile.d/ctf-tools.sh}"
 
 # Parse a KEY=VALUE dotenv file without sourcing it. This keeps .env from
 # executing arbitrary shell code and avoids accidentally printing values.
@@ -74,10 +74,10 @@ persist_line() {
 }
 
 ensure_profile_sourced_in_zsh() {
-  local zshrc="${HOME}/.zshrc"
+  local zshrc="${ZSHRC:-${HOME}/.zshrc}"
   if [ -f "$zshrc" ]; then
     if ! grep -qF 'ctf-tools.sh' "$zshrc" 2>/dev/null; then
-      printf '\nsource /etc/profile.d/ctf-tools.sh\n' >> "$zshrc"
+      printf '\n[ -f %s ] && source %s\n' "${PROFILE_D}" "${PROFILE_D}" >> "$zshrc"
       log "Added ctf-tools.sh source to $zshrc"
     else
       warn "ctf-tools.sh already sourced in $zshrc — skipping"

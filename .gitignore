@@ -3,6 +3,7 @@ install-*.log
 *.log
 AGENTS.local.md
 .cache/
+.state/
 verify/*.log
 .env
 .env.*

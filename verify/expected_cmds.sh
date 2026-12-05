@@ -1,47 +1,161 @@
 #!/usr/bin/env bash
-# /opt/tools/installer/verify/expected_cmds.sh
-# Array definition of expected binaries across all phases
+# verify/expected_cmds.sh
+# Expected binaries, their category, and the probe used to check them.
+#
+# CMD_CHECKS entries:
+#   "some-flag"  -> run `<tool> some-flag`; non-zero/timeout means BROKEN
+#   ""           -> presence-only: OK when the binary exists and is executable.
+#                   Used where no safe, fast, side-effect-free probe exists.
+# A tool missing from CMD_CHECKS is probed with `--version` (see lib/state.sh).
 
 EXPECTED_CMDS=(
   # Bootstrap / utilities
   vim objdump htop gpg tree tmux jq pandoc uv rlwrap socat proxychains4 download-mibs
-  
-  # Package managers
+
+  # Package managers / toolchains
   brew cargo rustc go mamba
-  
+
   # Network / scanning
   nmap tcpdump tshark rustscan naabu masscan amass subfinder smbclient smbmap onesixtyone snmpwalk redis-cli
-  
+
   # Web enum
   whatweb ffuf feroxbuster httpx nuclei dnsx katana kr sqlmap
-  
+
   # Recon passive
   shodan censys cloud_enum theHarvester spiderfoot recon-ng sherlock trufflehog assetfinder waybackurls holehe crosslinked
-  
+
   # Recon active
   dnsrecon dnsenum fierce wafw00f arjun paramspider linkfinder secretfinder git-dumper dalfox metabigor photon
-  
+
   # Windows / AD
   impacket-secretsdump impacket-psexec impacket-wmiexec evil-winrm nxc kerbrute enum4linux-ng ldapdomaindump pypykatz bloodhound-cli bloodhound-python ligolo-proxy chisel pwncat
-  
+
   # Passwords
-  hashcat john hydra fcrackzip haiti nth cewl cupp username-anarchy
-  
+  hashcat john hydra fcrackzip pdfcrack haiti nth cewl cupp username-anarchy
+
   # Wireless
   aircrack-ng airodump-ng hcxpcapngtool hcxdumptool
-  
+
   # Web attacks
   xsstrike jwt_tool commix byp4xx interactsh-client corscanner ghauri
-  
+
   # Network attacks
   responder mitm6 bettercap coercer petitpotam
-  
+
   # RE / forensics
   radare2 binwalk rizin ghex strace ltrace upx foremost exiftool steghide zbarimg ffmpeg mediainfo sox
-  
+
   # Cargo
   rg fd bat hexyl tokei
-  
+
   # Gem
   zsteg one_gadget
+)
+
+# tool -> category (must match config/categories.sh)
+declare -A CMD_CATEGORY=(
+  [vim]=bootstrap [objdump]=bootstrap [htop]=bootstrap [gpg]=bootstrap
+  [tree]=bootstrap [tmux]=bootstrap [jq]=bootstrap [pandoc]=bootstrap
+  [uv]=toolchain [rlwrap]=bootstrap [socat]=bootstrap [proxychains4]=bootstrap
+  [download-mibs]=bootstrap
+
+  [brew]=toolchain [cargo]=toolchain [rustc]=toolchain [go]=toolchain [mamba]=toolchain
+
+  [nmap]=network [tcpdump]=network [tshark]=network [rustscan]=network
+  [naabu]=network [masscan]=network [amass]=network [smbclient]=network
+  [smbmap]=network [onesixtyone]=network [snmpwalk]=network [redis-cli]=network
+
+  [whatweb]=web [ffuf]=web [feroxbuster]=web [httpx]=web [nuclei]=web
+  [dnsx]=web [katana]=web [kr]=web [sqlmap]=web [subfinder]=web
+
+  [shodan]=recon [censys]=recon [cloud_enum]=recon [theHarvester]=recon
+  [spiderfoot]=recon [recon-ng]=recon [sherlock]=recon [trufflehog]=recon
+  [assetfinder]=recon [waybackurls]=recon [holehe]=recon [crosslinked]=recon
+  [dnsrecon]=recon [dnsenum]=recon [fierce]=recon [wafw00f]=recon
+  [arjun]=recon [paramspider]=recon [linkfinder]=recon [secretfinder]=recon
+  [git-dumper]=recon [dalfox]=recon [metabigor]=recon [photon]=recon
+
+  [impacket-secretsdump]=windows [impacket-psexec]=windows
+  [impacket-wmiexec]=windows [evil-winrm]=windows [nxc]=windows
+  [kerbrute]=windows [enum4linux-ng]=windows [ldapdomaindump]=windows
+  [pypykatz]=windows [bloodhound-cli]=windows [bloodhound-python]=windows
+  [ligolo-proxy]=windows [chisel]=windows [pwncat]=windows
+
+  [hashcat]=passwords [john]=passwords [hydra]=passwords [fcrackzip]=passwords
+  [pdfcrack]=passwords [haiti]=passwords [nth]=passwords [cewl]=passwords
+  [cupp]=passwords [username-anarchy]=passwords
+
+  [aircrack-ng]=wireless [airodump-ng]=wireless [hcxpcapngtool]=wireless
+  [hcxdumptool]=wireless
+
+  [xsstrike]=webattacks [jwt_tool]=webattacks [commix]=webattacks
+  [byp4xx]=webattacks [interactsh-client]=webattacks [corscanner]=webattacks
+  [ghauri]=webattacks
+
+  [responder]=netattacks [mitm6]=netattacks [bettercap]=netattacks
+  [coercer]=netattacks [petitpotam]=netattacks
+
+  [radare2]=re [binwalk]=re [rizin]=re [ghex]=re [strace]=re [ltrace]=re
+  [upx]=re [foremost]=re [exiftool]=re [steghide]=re [zbarimg]=re
+  [ffmpeg]=re [mediainfo]=re [sox]=re
+
+  [rg]=cargo [fd]=cargo [bat]=cargo [hexyl]=cargo [tokei]=cargo
+
+  [zsteg]=gem [one_gadget]=gem
+)
+
+# tool -> probe. "" means presence-only. Keep this conservative: a wrong flag
+# reports a healthy tool as BROKEN, which is worse than an honest presence check.
+declare -A CMD_CHECKS=(
+  [vim]="--version" [objdump]="--version" [htop]="--version" [gpg]="--version"
+  [tree]="--version" [tmux]="-V" [jq]="--version" [pandoc]="--version"
+  [uv]="--version" [rlwrap]="--version" [socat]="-V"
+  [proxychains4]="" [download-mibs]=""
+
+  [brew]="--version" [cargo]="--version" [rustc]="--version" [go]="version"
+  [mamba]="--version"
+
+  [nmap]="--version" [tcpdump]="--version" [tshark]="--version"
+  [rustscan]="--version" [naabu]="-version" [masscan]="--version"
+  [amass]="" [smbclient]="--version" [smbmap]="" [onesixtyone]=""
+  [snmpwalk]="--version" [redis-cli]="--version"
+
+  [whatweb]="--version" [ffuf]="--version" [feroxbuster]="--version"
+  [httpx]="-version" [nuclei]="-version" [dnsx]="-version"
+  [katana]="-version" [kr]="" [sqlmap]="--version" [subfinder]="-version"
+
+  [shodan]="--version" [censys]="--version" [cloud_enum]=""
+  [theHarvester]="" [spiderfoot]="" [recon-ng]="" [sherlock]="--version"
+  [trufflehog]="--version" [assetfinder]="" [waybackurls]="" [holehe]=""
+  [crosslinked]=""
+
+  [dnsrecon]="" [dnsenum]="" [fierce]="" [wafw00f]="--version" [arjun]=""
+  [paramspider]="" [linkfinder]="" [secretfinder]="" [git-dumper]=""
+  [dalfox]="version" [metabigor]="" [photon]=""
+
+  [impacket-secretsdump]="-h" [impacket-psexec]="-h" [impacket-wmiexec]="-h"
+  [evil-winrm]="--version" [nxc]="--version" [kerbrute]="version"
+  [enum4linux-ng]="-h" [ldapdomaindump]="" [pypykatz]=""
+  [bloodhound-cli]="" [bloodhound-python]="" [ligolo-proxy]=""
+  [chisel]="--version" [pwncat]="--version"
+
+  [hashcat]="--version" [john]="" [hydra]="" [fcrackzip]="" [pdfcrack]=""
+  [haiti]="" [nth]="" [cewl]="" [cupp]="" [username-anarchy]=""
+
+  [aircrack-ng]="" [airodump-ng]="" [hcxpcapngtool]="" [hcxdumptool]=""
+
+  [xsstrike]="" [jwt_tool]="" [commix]="" [byp4xx]=""
+  [interactsh-client]="-version" [corscanner]="" [ghauri]=""
+
+  [responder]="" [mitm6]="" [bettercap]="" [coercer]="" [petitpotam]=""
+
+  [radare2]="-v" [binwalk]="-h" [rizin]="-v" [ghex]="" [strace]="--version"
+  [ltrace]="-V" [upx]="--version" [foremost]="-V" [exiftool]="-ver"
+  [steghide]="" [zbarimg]="" [ffmpeg]="-version" [mediainfo]="--version"
+  [sox]="--version"
+
+  [rg]="--version" [fd]="--version" [bat]="--version" [hexyl]="--version"
+  [tokei]="--version"
+
+  [zsteg]="" [one_gadget]=""
 )

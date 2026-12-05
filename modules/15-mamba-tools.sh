@@ -25,3 +25,4 @@ ensure_cmd sage mamba_install sage conda-forge
 # ---------------------------------------------------------
 
 log "Module 15: Mamba tools complete."
+module_finish "Module 15"

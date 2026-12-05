@@ -25,3 +25,4 @@ ensure_cmd one_gadget gem_install one_gadget
 ensure_cmd evil-winrm gem_install evil-winrm
 
 log "Module 16: Gem tools complete."
+module_finish "Module 16"
