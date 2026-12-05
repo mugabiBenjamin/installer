@@ -147,7 +147,7 @@ declare -A CMD_CHECKS=(
   [xsstrike]="" [jwt_tool]="" [commix]="" [byp4xx]=""
   [interactsh-client]="-version" [corscanner]="" [ghauri]=""
 
-  [responder]="" [mitm6]="" [bettercap]="" [coercer]="" [petitpotam]=""
+  [responder]="" [mitm6]="" [bettercap]="" [coercer]="" [petitpotam]="-h"
 
   [radare2]="-v" [binwalk]="-h" [rizin]="-v" [ghex]="" [strace]="--version"
   [ltrace]="-V" [upx]="--version" [foremost]="-V" [exiftool]="-ver"

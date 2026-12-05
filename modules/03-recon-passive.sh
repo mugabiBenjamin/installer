@@ -28,7 +28,8 @@ install_theharvester() {
   local dir="${TOOLS_DIR}/theHarvester"
   _LAST_ARTIFACT_DIR="${dir}"
   clone_or_update "https://github.com/laramies/theHarvester.git" "${dir}" || return 1
-  ( cd "${dir}" && uv sync ) || { warn "theHarvester uv sync failed"; return 1; }
+  ( cd "${dir}" && UV_PYTHON="${PYTHON_PIN:-3.12}" uv sync ) \
+    || { warn "theHarvester uv sync failed"; return 1; }
   sudo ln -sf "${dir}/.venv/bin/theHarvester" "${OSINT_BIN}/theHarvester" || return 1
 }
 
@@ -39,7 +40,7 @@ install_spiderfoot() {
   [ -f "${dir}/requirements.txt" ] || { warn "SpiderFoot: no requirements.txt"; return 1; }
   (
     cd "${dir}" || exit 1
-    uv venv --clear .venv || exit 1
+    uv venv --clear --python "${PYTHON_PIN:-3.12}" .venv || exit 1
     # lxml 4.9.x has no standard wheel for newest Python versions.
     grep -q '^lxml' requirements.txt && sed -i '/^lxml/d' requirements.txt
     uv pip install --python .venv/bin/python "lxml>=4.9.2" --only-binary=:all: --no-cache \
@@ -58,7 +59,8 @@ install_sherlock() {
   local dir="${TOOLS_DIR}/sherlock"
   _LAST_ARTIFACT_DIR="${dir}"
   clone_or_update "https://github.com/sherlock-project/sherlock.git" "${dir}" || return 1
-  ( cd "${dir}" && uv venv --clear .venv && uv pip install --python .venv/bin/python -e . ) \
+  ( cd "${dir}" && uv venv --clear --python "${PYTHON_PIN:-3.12}" .venv \
+    && uv pip install --python .venv/bin/python -e . ) \
     || { warn "Sherlock: pip install failed"; return 1; }
   [ -x "${dir}/.venv/bin/sherlock" ] || { warn "Sherlock executable missing in .venv/bin"; return 1; }
   sudo ln -sf "${dir}/.venv/bin/sherlock" "${OSINT_BIN}/sherlock"

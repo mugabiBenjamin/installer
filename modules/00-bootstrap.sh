@@ -57,6 +57,9 @@ log "Installing build tools, headers, and bootstrap utilities..."
 
 BOOTSTRAP_PKGS=(
   build-essential curl wget git vim binutils htop gnupg tree plocate make
+  # python3-dev stays for native build headers (C extensions compiled by
+  # uv-installed packages and by pwndbg). No venv is created from the apt
+  # interpreter; managers/uv.sh provisions Python through uv.
   python3-venv python3-dev
   libxml2-dev libxslt1-dev libffi-dev libssl-dev
   libgmp-dev libmpfr-dev libmpc-dev

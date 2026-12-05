@@ -30,7 +30,7 @@ install_uv() {
   fi
 
   # Provision the interpreter through uv so no venv depends on the host's
-  # python3 from apt.
+  # python3 from apt. Idempotent: uv exits 0 when the version is present.
   log "Installing Python ${PYTHON_PIN} via uv..."
   if uv python install "${PYTHON_PIN}"; then
     log "Python ${PYTHON_PIN} available to uv."
@@ -38,6 +38,15 @@ install_uv() {
     warn "uv could not install Python ${PYTHON_PIN}; venvs will fail to resolve it"
     return 1
   fi
+
+  # Fail loudly if a venv still resolves to the system interpreter.
+  local resolved
+  resolved="$(uv python find "${PYTHON_PIN}" 2>/dev/null || true)"
+  if [ -z "${resolved}" ]; then
+    warn "uv cannot resolve Python ${PYTHON_PIN}"
+    return 1
+  fi
+  log "uv resolves Python ${PYTHON_PIN} to ${resolved}"
   return 0
 }
 

@@ -27,6 +27,12 @@ install_responder() {
   _LAST_ARTIFACT_DIR="${dir}"
   clone_or_update "https://github.com/lgandx/Responder.git" "${dir}" || return 1
   [ -f "${dir}/Responder.py" ] || { warn "Responder.py missing after clone"; return 1; }
+  [ -f "${dir}/requirements.txt" ] \
+    || { warn "Responder requirements.txt missing after clone"; return 1; }
+
+  uv_venv_create "${dir}" || { warn "Responder: uv venv failed"; return 1; }
+  uv_pip_install_in "${dir}" -r requirements.txt \
+    || { warn "Responder: uv pip install failed"; return 1; }
 
   sudo rm -f "${OSINT_BIN}/responder"
   sudo tee "${OSINT_BIN}/responder" >/dev/null <<EOF || return 1
@@ -36,10 +42,10 @@ if [ \$# -eq 0 ]; then
   echo -e "    Example: sudo responder -I eth0"
   exit 1
 fi
-exec sudo python3 "${dir}/Responder.py" "\$@"
+exec sudo "${dir}/.venv/bin/python" "${dir}/Responder.py" "\$@"
 EOF
   sudo chmod +x "${OSINT_BIN}/responder"
-  _LAST_INSTALL_METHOD="git"
+  _LAST_INSTALL_METHOD="uv"
 }
 
 install_mitm6() {
@@ -79,13 +85,20 @@ install_petitpotam() {
   clone_or_update "https://github.com/topotam/PetitPotam.git" "${dir}" || return 1
   [ -f "${dir}/PetitPotam.py" ] || { warn "PetitPotam.py missing after clone"; return 1; }
 
+  # Upstream has no requirements.txt but imports impacket directly, so the
+  # venv cannot be empty. impacket is installed through uv like every other
+  # Python dependency; the host python3 is never used.
+  uv_venv_create "${dir}" || { warn "PetitPotam: uv venv failed"; return 1; }
+  uv_pip_install_in "${dir}" impacket \
+    || { warn "PetitPotam: uv pip install impacket failed"; return 1; }
+
   sudo rm -f "${OSINT_BIN}/petitpotam"
   sudo tee "${OSINT_BIN}/petitpotam" >/dev/null <<EOF || return 1
 #!/usr/bin/env bash
-exec python3 "${dir}/PetitPotam.py" "\$@"
+exec "${dir}/.venv/bin/python" "${dir}/PetitPotam.py" "\$@"
 EOF
   sudo chmod +x "${OSINT_BIN}/petitpotam"
-  _LAST_INSTALL_METHOD="git"
+  _LAST_INSTALL_METHOD="uv"
 }
 
 section "Responder"

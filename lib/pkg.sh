@@ -189,7 +189,7 @@ uv_tool_install() {
   sudo mkdir -p "${tool_dir}" || return 1
   sudo chown "$USER":"$USER" "${tool_dir}" || return 1
 
-  if uv venv --clear "${tool_dir}/.venv" \
+  if uv venv --clear --python "${PYTHON_PIN:-3.12}" "${tool_dir}/.venv" \
     && uv pip install --python "${tool_dir}/.venv/bin/python" "${pkg}" \
     && sudo ln -sf "${tool_dir}/.venv/bin/${binary}" "${OSINT_BIN}/${link_name}"; then
     log "${name} installed (${OSINT_BIN}/${link_name})"
@@ -202,7 +202,7 @@ uv_tool_install() {
 uv_venv_create() {
   # uv_venv_create <dir> [venv_name]
   local dir="$1" venv="${2:-.venv}"
-  ( cd "${dir}" && uv venv --clear "${venv}" )
+  ( cd "${dir}" && uv venv --clear --python "${PYTHON_PIN:-3.12}" "${venv}" )
 }
 
 uv_pip_install_in() {

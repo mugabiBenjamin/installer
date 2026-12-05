@@ -48,7 +48,7 @@ install_git_uv_tool() {
   clone_or_update "${repo_url}" "${dir}" || return 1
   (
     cd "${dir}" || exit 1
-    uv venv --clear .venv || exit 1
+    uv venv --clear --python "${PYTHON_PIN:-3.12}" .venv || exit 1
     if [ -n "${req_file}" ]; then
       uv pip install --python .venv/bin/python -r "${req_file}" || exit 1
     fi
