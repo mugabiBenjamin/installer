@@ -26,12 +26,31 @@ banner "Module 10: C2 Frameworks"
 HAVOC_DIR="${TOOLS_DIR}/Havoc"
 
 install_sliver() {
-  if ! run_remote_script "${SLIVER_INSTALL_URL}"; then
-    warn "Sliver install script encountered errors"
+  # Upstream removed scripts/install.sh, so install the published release
+  # binaries directly.
+  local url tmp
+  url=$(fetch_latest_github_release "BishopFox/sliver" "sliver-server_linux-amd64" "\.minisig")
+  if [ -z "${url:-}" ]; then
+    warn "Could not resolve sliver-server release URL"
     return 1
   fi
-  command -v sliver-server >/dev/null 2>&1 || { warn "Sliver binaries not found in PATH after installation"; return 1; }
-  _LAST_INSTALL_METHOD="vendor-script"
+  _LAST_INSTALL_METHOD="github"
+  tmp="$(mktemp "${TMP_DIR}/sliver-server.XXXXXX")" || return 1
+  register_tmp "${tmp}"
+  wget -q --show-progress -O "${tmp}" "${url}" \
+    && sudo install -Dm755 "${tmp}" "${OSINT_BIN}/sliver-server" \
+    || { warn "Sliver server download/install failed"; return 1; }
+
+  # The client is a separate asset; install it when available.
+  local curl_url
+  curl_url=$(fetch_latest_github_release "BishopFox/sliver" "sliver-client_linux-amd64" "\.minisig")
+  if [ -n "${curl_url:-}" ]; then
+    tmp="$(mktemp "${TMP_DIR}/sliver-client.XXXXXX")" || return 0
+    register_tmp "${tmp}"
+    wget -q -O "${tmp}" "${curl_url}" \
+      && sudo install -Dm755 "${tmp}" "${OSINT_BIN}/sliver" \
+      || warn "Sliver client download failed (server installed)"
+  fi
 }
 
 install_havoc() {

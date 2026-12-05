@@ -75,6 +75,26 @@ download_and_extract_tarxz_to() {
     && sudo mv "${root}" "${dest_dir}"
 }
 
+# download_and_extract_tarxz_all <url> <dest_dir>
+# Extract every member of a .tar.xz into dest_dir. Use this when the archive
+# has several top-level directories (bin/, lib/, share/, ...) instead of one
+# wrapping directory; download_and_extract_tarxz_to would move only the first.
+download_and_extract_tarxz_all() {
+  local url="$1" dest_dir="$2" tmp_tar tmp_dir
+  tmp_tar="$(mktemp "${TMP_DIR}/ctf-dl.XXXXXX.tar.xz")" || return 1
+  tmp_dir="$(mktemp -d "${TMP_DIR}/ctf-xz.XXXXXX")" || { rm -f "${tmp_tar}"; return 1; }
+  register_tmp "${tmp_tar}"
+  register_tmp "${tmp_dir}"
+  if ! { wget -q --show-progress -O "${tmp_tar}" "${url}" \
+    && tar -xJf "${tmp_tar}" -C "${tmp_dir}"; }; then
+    warn "Failed to download or extract ${url}"
+    return 1
+  fi
+  sudo rm -rf "${dest_dir}" \
+    && sudo mkdir -p "${dest_dir}" \
+    && sudo cp -a "${tmp_dir}/." "${dest_dir}/"
+}
+
 # download_and_unzip_all <url> <dest_dir>
 # Extract every member of a zip into dest_dir (archives that carry a tree).
 download_and_unzip_all() {

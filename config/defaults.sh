@@ -26,7 +26,14 @@ VERIFY_DIR="${VERIFY_DIR:-${INSTALLER_DIR}/verify}"
 
 # Install-state ledger and scratch space.
 STATE_DIR="${STATE_DIR:-${INSTALLER_DIR}/.state}"
-TMP_DIR="${TMP_DIR:-${TMPDIR:-/tmp}}"
+# Scratch defaults to the repo's cache directory, not /tmp. Several modules
+# download and unpack multi-gigabyte archives (Ghidra, SecLists), and /tmp is
+# commonly a RAM-backed tmpfs where a large download fills memory and fails.
+TMP_DIR="${TMP_DIR:-${TMPDIR:-${INSTALLER_DIR}/.cache/tmp}}"
+
+# Scratch and ledger directories are created on demand; every module needs
+# TMP_DIR for mktemp before it does anything else.
+mkdir -p "${TMP_DIR}" "${STATE_DIR}" 2>/dev/null || true
 
 # Shell integration.
 PROFILE_D="${PROFILE_D:-/etc/profile.d/ctf-tools.sh}"

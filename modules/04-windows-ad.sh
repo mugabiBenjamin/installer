@@ -173,13 +173,23 @@ EOF
 }
 
 section "Impacket"
-ensure_artifact impacket-secretsdump "${IMPACKET_DIR}" install_impacket
+# Guard on impacket-psexec: Debian's python3-impacket provides secretsdump and
+# wmiexec wrappers but ships psexec only as an example script, so guarding on
+# secretsdump would skip the upstream install and leave psexec absent.
+ensure_artifact impacket-psexec "${IMPACKET_DIR}" install_impacket
+ensure_cmd impacket-secretsdump install_impacket
+ensure_cmd impacket-wmiexec install_impacket
 
 section "Core AD Frameworks"
 ensure_cmd evil-winrm gem_install evil-winrm
 ensure_artifact nxc "${NXC_DIR}" install_nxc
 
 section "BloodHound CE"
+
+# BloodHound CE runs as a Docker stack; the CLI cannot do anything without it.
+ensure_cmd docker apt_install docker.io
+# This package installs the compose plugin as a file, not a PATH binary.
+ensure_file /usr/libexec/docker/cli-plugins/docker-compose apt_install docker-compose-v2
 ensure_cmd bloodhound-cli install_bloodhound_cli
 ensure_cmd bloodhound-python uv_tool_install bloodhound-python bloodhound bloodhound-python
 

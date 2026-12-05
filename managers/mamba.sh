@@ -30,6 +30,12 @@ install_mamba() {
     if [ -n "${installer_url:-}" ]; then
       tmp_mamba="$(mktemp "${TMP_DIR}/miniforge.XXXXXX.sh")" || return 1
       register_tmp "${tmp_mamba}"
+      # MINIFORGE_DIR is a system prefix (/opt/miniforge3 by default). The
+      # installer runs unprivileged and cannot create it, so create the parent
+      # with sudo and hand it to the operator before running the installer.
+      sudo mkdir -p "${MINIFORGE_DIR}" \
+        && sudo chown "$USER":"$USER" "${MINIFORGE_DIR}" \
+        || { warn "Could not prepare ${MINIFORGE_DIR}"; return 1; }
       if wget -q --show-progress -O "${tmp_mamba}" "${installer_url}" \
         && bash "${tmp_mamba}" -b -u -p "${MINIFORGE_DIR}"; then
         log "Mamba installed at ${MINIFORGE_DIR}"
@@ -43,7 +49,9 @@ install_mamba() {
     fi
   fi
 
-  export_path "${MINIFORGE_DIR}/bin"
+  # Append, not prepend: Miniforge ships a `httpx` entry point that shadows
+  # ProjectDiscovery's scanner, and Mamba is the least specific toolchain here.
+  export_path "${MINIFORGE_DIR}/bin" append
   return 0
 }
 

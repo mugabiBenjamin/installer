@@ -14,6 +14,7 @@ PYTHON_PIN="${PYTHON_PIN:-3.12}"
 # PYTHON_PIN. Keyed by the tool name passed to uv_tool_install/uv_venv_create.
 declare -A TOOL_PYTHON_PIN=(
   [theHarvester]="${THEHARVESTER_PYTHON_PIN:-3.14}"
+  [pwndbg]="${PWNDBG_PYTHON_PIN:-3.14}"
 )
 
 MIN_GO_VERSION="${MIN_GO_VERSION:-1.21.0}"

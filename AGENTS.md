@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Bash-only installer for Debian/Ubuntu CTF and pentest tooling. No package manifest and no local test suite. CI (`.github/workflows/verify.yml`) runs `bash -n`, ShellCheck (errors only), and a wiring check. "Verification" means 4-state probes against `verify/expected_cmds.sh` (currently 161 expected commands).
+Bash-only installer for Debian/Ubuntu CTF and pentest tooling. No package manifest and no local test suite. CI (`.github/workflows/verify.yml`) runs `bash -n`, ShellCheck (errors only), and a wiring check. "Verification" means 4-state probes against `verify/expected_cmds.sh` (currently 172 expected commands).
 
 `AGENTS.md` is the committed, machine-facing counterpart to `README.md`. Keep it portable and review it when installer conventions change.
 
@@ -40,6 +40,8 @@ Scripts are committed without the executable bit (`100644`), so invoke them with
 - `config/versions.sh` is sourced by `config/defaults.sh`; its pins and URLs are live. Do not duplicate them inline.
 - Scripts use `set -uo pipefail` (no `-e`). Optional-tool failures warn and continue; `module_finish` aggregates them. Exit status alone cannot prove success — inspect warnings and `.state/`.
 - `--only c2` is required for module 10; C2 is intentionally absent from `ALL_CATEGORIES`. `socialeng` is also opt-in and listed in `OPTIONAL_CATEGORIES`; default verification skips both.
+- Package installs and downloads stage through `${TMP_DIR}` (default `.cache/tmp`, created by `config/defaults.sh`). Do not fall back to `/tmp`: it is often a RAM-backed tmpfs and a multi-gigabyte archive will fill it and fail. `download_and_extract_tarxz_all` exists for `.tar.xz` archives with several top-level directories (`bin/`, `lib/`, `share/`); `..._to` moves only the first directory and silently installs a broken tree.
+- `ensure_dir` retries when the directory's ledger record is `PARTIAL` or `BROKEN`, so a failed setup (for example pwndbg) is not treated as installed just because the clone left files behind.
 - Privileged package commands must run with stdin from `/dev/null` (`apt-get`, `gem`, vendor scripts). Otherwise a child that prompts is stopped with `SIGTTIN` in a background process group and the installer hangs forever.
 - `lib/github.sh` sources `lib/trap.sh`, and `lib/trap.sh` preserves `CLEANUP_FILES` when sourced again. `download_binary` downloads to a user-writable temp file and installs with `sudo install -Dm755`.
 - `_find_archive_member` requires `-type f`: archives such as `cloudfox-linux-amd64.zip` contain a top-level directory with the same name as the binary inside it, and a plain `find -name` returns the directory first.
@@ -51,7 +53,7 @@ Scripts are committed without the executable bit (`100644`), so invoke them with
 
 ## Verification set
 
-- `verify/expected_cmds.sh` currently contains 161 commands across `EXPECTED_CMDS`, `CMD_CATEGORY`, and `CMD_CHECKS`.
+- `verify/expected_cmds.sh` currently contains 172 commands across `EXPECTED_CMDS`, `CMD_CATEGORY`, and `CMD_CHECKS`.
 - Probe semantics: a string runs `timeout 5 <tool> <args> </dev/null`; `""` means presence-only (never invoke the binary); a missing `CMD_CHECKS` key defaults to `--version`.
 - Prefer presence-only over a wrong flag. A wrong flag reports a healthy tool as `BROKEN`, which is worse than an honest presence check.
 - `cloud_enum` and `bloodhound-cli` are expected; they are installed by modules 03 and 04.
@@ -93,6 +95,10 @@ Scripts are committed without the executable bit (`100644`), so invoke them with
 - `gophish` and `evilginx` release zips store mode `0644`; set the exec bit explicitly and chown the tree to the operator. Their binaries resolve `static/`, `phishlets/`, and `redirectors/` relative to the working directory, so wrappers `cd` into the install directory.
 - The Social-Engineer Toolkit must start inside its checkout (it reads `src/core/config.baseline` relative to cwd) and refuses to run as non-root, so its wrapper checks and `cd`s.
 - `scout` is the ScoutSuite entry point; the package is `scoutsuite`. `setoolkit`, `gophish`, and `evilginx` are presence-only in verification because they need root or a server context.
+- `pwndbg` is installed with `uv venv` + `uv sync` in the interpreter GDB embeds, not upstream `setup.sh`: that script calls `python3 -m venv` and `pip`, which fails without `ensurepip` and violates the uv-only rule. Its `.venv` is created with the GDB-reported Python and `TOOL_PYTHON_PIN[pwndbg]` is the fallback.
+- Impacket is guarded on `impacket-psexec`. Debian's `python3-impacket` provides `secretsdump` and `wmiexec` wrappers but ships `psexec` only as an example script, so guarding on `secretsdump` skips the upstream install and leaves psexec missing.
+- Module 04 installs `docker.io` plus the `docker-compose-v2` plugin (a file under `/usr/libexec/docker/cli-plugins/`, hence `ensure_file`) but does not start the BloodHound CE stack.
+- `nxc`, `masscan`, `autopsy`, `scalpel` and `responder` exit non-zero on every help/version flag while still printing usage, so they are presence-only in verification.
 - `theHarvester` needs Python `>=3.14` while `PYTHON_PIN` is `3.12`; keep its `TOOL_PYTHON_PIN` override.
 
 ## Repository hygiene and safety

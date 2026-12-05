@@ -86,12 +86,20 @@ ensure_profile_sourced_in_zsh() {
 }
 
 export_path() {
-  local dir="$1"
+  local dir="$1" mode="${2:-prepend}"
   case ":${PATH}:" in
     *":${dir}:"*) ;;
     *)
-      export PATH="${dir}:${PATH}"
-      persist_line "${dir}" "export PATH=\"${dir}:\${PATH}\""
+      if [ "${mode}" = "append" ]; then
+        # Appending keeps low-priority runtimes (Mamba) from shadowing tools
+        # installed earlier in the chain. Miniforge ships binaries such as
+        # `httpx` that would otherwise hide ProjectDiscovery's scanner.
+        export PATH="${PATH}:${dir}"
+        persist_line "${dir}" "export PATH=\"\${PATH}:${dir}\""
+      else
+        export PATH="${dir}:${PATH}"
+        persist_line "${dir}" "export PATH=\"${dir}:\${PATH}\""
+      fi
       ;;
   esac
 }

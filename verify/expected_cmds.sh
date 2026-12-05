@@ -13,10 +13,10 @@ EXPECTED_CMDS=(
   vim objdump htop gpg tree tmux jq pandoc uv rlwrap socat proxychains4 download-mibs
 
   # Package managers / toolchains
-  brew cargo rustc go mamba
+  cargo rustc go mamba
 
   # Network / scanning
-  nmap tcpdump tshark rustscan naabu masscan amass subfinder smbclient smbmap onesixtyone snmpwalk redis-cli
+  nmap tcpdump wireshark tshark rustscan naabu masscan amass subfinder smbclient smbmap onesixtyone snmpwalk redis-cli
 
   # Web enum
   whatweb ffuf feroxbuster httpx nuclei dnsx katana kr sqlmap gobuster nikto testssl.sh
@@ -29,7 +29,7 @@ EXPECTED_CMDS=(
   massdns puredns gowitness alterx asnmap cdncheck anew
 
   # Windows / AD
-  impacket-secretsdump impacket-psexec impacket-wmiexec evil-winrm nxc kerbrute enum4linux-ng ldapdomaindump pypykatz bloodhound-cli bloodhound-python ligolo-proxy chisel pwncat
+  impacket-secretsdump impacket-psexec impacket-wmiexec evil-winrm nxc kerbrute enum4linux-ng ldapdomaindump pypykatz bloodhound-cli bloodhound-python ligolo-proxy chisel pwncat docker
 
   # Passwords
   hashcat john hydra fcrackzip pdfcrack haiti nth cewl cupp username-anarchy
@@ -45,6 +45,7 @@ EXPECTED_CMDS=(
 
   # RE / forensics
   radare2 binwalk rizin ghex strace ltrace upx foremost exiftool steghide zbarimg ffmpeg mediainfo sox
+  checksec cutter ghidraRun autopsy scalpel fls
 
   # Cargo
   rg fd bat hexyl tokei
@@ -63,6 +64,12 @@ EXPECTED_CMDS=(
 
   # Social engineering (opt-in via --only socialeng)
   gophish evilginx setoolkit swaks
+
+  # C2 (opt-in via --only c2)
+  sliver-server
+
+  # Mamba / scientific
+  sage jupyter
 )
 
 # tool -> category (must match config/categories.sh)
@@ -72,9 +79,9 @@ declare -A CMD_CATEGORY=(
   [uv]=toolchain [rlwrap]=bootstrap [socat]=bootstrap [proxychains4]=bootstrap
   [download-mibs]=bootstrap
 
-  [brew]=toolchain [cargo]=toolchain [rustc]=toolchain [go]=toolchain [mamba]=toolchain
+  [cargo]=toolchain [rustc]=toolchain [go]=toolchain [mamba]=toolchain
 
-  [nmap]=network [tcpdump]=network [tshark]=network [rustscan]=network
+  [nmap]=network [tcpdump]=network [wireshark]=network [tshark]=network [rustscan]=network
   [naabu]=network [masscan]=network [amass]=network [smbclient]=network
   [smbmap]=network [onesixtyone]=network [snmpwalk]=network [redis-cli]=network
 
@@ -96,7 +103,7 @@ declare -A CMD_CATEGORY=(
   [impacket-wmiexec]=windows [evil-winrm]=windows [nxc]=windows
   [kerbrute]=windows [enum4linux-ng]=windows [ldapdomaindump]=windows
   [pypykatz]=windows [bloodhound-cli]=windows [bloodhound-python]=windows
-  [ligolo-proxy]=windows [chisel]=windows [pwncat]=windows
+  [ligolo-proxy]=windows [chisel]=windows [pwncat]=windows [docker]=windows
 
   [graphw00f]=graphqljs [clairvoyance]=graphqljs [graphql-cop]=graphqljs
   [jsluice]=graphqljs [subjs]=graphqljs
@@ -109,6 +116,10 @@ declare -A CMD_CATEGORY=(
 
   [gophish]=socialeng [evilginx]=socialeng [setoolkit]=socialeng
   [swaks]=socialeng
+
+  [sliver-server]=c2
+
+  [sage]=mamba [jupyter]=mamba
 
   [hashcat]=passwords [john]=passwords [hydra]=passwords [fcrackzip]=passwords
   [pdfcrack]=passwords [haiti]=passwords [nth]=passwords [cewl]=passwords
@@ -127,7 +138,8 @@ declare -A CMD_CATEGORY=(
 
   [radare2]=re [binwalk]=re [rizin]=re [ghex]=re [strace]=re [ltrace]=re
   [upx]=re [foremost]=re [exiftool]=re [steghide]=re [zbarimg]=re
-  [ffmpeg]=re [mediainfo]=re [sox]=re
+  [ffmpeg]=re [mediainfo]=re [sox]=re [checksec]=re [cutter]=re [ghidraRun]=re
+  [autopsy]=re [scalpel]=re [fls]=re
 
   [rg]=cargo [fd]=cargo [bat]=cargo [hexyl]=cargo [tokei]=cargo
 
@@ -142,11 +154,11 @@ declare -A CMD_CHECKS=(
   [uv]="--version" [rlwrap]="--version" [socat]="-V"
   [proxychains4]="" [download-mibs]=""
 
-  [brew]="--version" [cargo]="--version" [rustc]="--version" [go]="version"
+  [cargo]="--version" [rustc]="--version" [go]="version"
   [mamba]="--version"
 
-  [nmap]="--version" [tcpdump]="--version" [tshark]="--version"
-  [rustscan]="--version" [naabu]="-version" [masscan]="--version"
+  [nmap]="--version" [tcpdump]="--version" [wireshark]="" [tshark]="--version"
+  [rustscan]="--version" [naabu]="-version" [masscan]=""
   [amass]="" [smbclient]="--version" [smbmap]="" [onesixtyone]=""
   [snmpwalk]="--version" [redis-cli]="--version"
 
@@ -168,10 +180,10 @@ declare -A CMD_CHECKS=(
   [asnmap]="-version" [cdncheck]="-version" [anew]=""
 
   [impacket-secretsdump]="-h" [impacket-psexec]="-h" [impacket-wmiexec]="-h"
-  [evil-winrm]="--version" [nxc]="--version" [kerbrute]="version"
+  [evil-winrm]="--version" [nxc]="" [kerbrute]="version"
   [enum4linux-ng]="-h" [ldapdomaindump]="" [pypykatz]=""
   [bloodhound-cli]="" [bloodhound-python]="" [ligolo-proxy]=""
-  [chisel]="--version" [pwncat]="--version"
+  [chisel]="--version" [pwncat]="--version" [docker]="--version"
 
   [hashcat]="--version" [john]="" [hydra]="" [fcrackzip]="" [pdfcrack]=""
   [haiti]="" [nth]="" [cewl]="" [cupp]="" [username-anarchy]=""
@@ -187,7 +199,9 @@ declare -A CMD_CHECKS=(
   [radare2]="-v" [binwalk]="-h" [rizin]="-v" [ghex]="" [strace]="--version"
   [ltrace]="-V" [upx]="--version" [foremost]="-V" [exiftool]="-ver"
   [steghide]="" [zbarimg]="" [ffmpeg]="-version" [mediainfo]="--version"
-  [sox]="--version"
+  [sox]="--version" [checksec]="--version" [cutter]="" [ghidraRun]=""
+  # autopsy and scalpel exit 1 on every flag; verify by presence.
+  [autopsy]="" [scalpel]="" [fls]="-V"
 
   [rg]="--version" [fd]="--version" [bat]="--version" [hexyl]="--version"
   [tokei]="--version"
@@ -206,4 +220,8 @@ declare -A CMD_CHECKS=(
 
   # setoolkit refuses to run as non-root, so verify by presence only.
   [gophish]="" [evilginx]="" [setoolkit]="" [swaks]="--version"
+
+  [sliver-server]=""
+
+  [sage]="--version" [jupyter]="--version"
 )

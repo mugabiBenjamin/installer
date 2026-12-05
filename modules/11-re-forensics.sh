@@ -38,7 +38,7 @@ install_rizin() {
     return 1
   fi
   _LAST_INSTALL_METHOD="github"
-  download_and_extract_tarxz_to "${url}" "${RIZIN_DIR}" || return 1
+  download_and_extract_tarxz_all "${url}" "${RIZIN_DIR}" || return 1
   sudo ln -sf "${RIZIN_DIR}/bin/rizin" "${OSINT_BIN}/rizin"
 }
 
@@ -75,8 +75,33 @@ install_ghidra() {
 
 install_pwndbg() {
   clone_or_update "https://github.com/pwndbg/pwndbg" "${PWNDBG_DIR}" || return 1
-  ( cd "${PWNDBG_DIR}" && bash setup.sh ) || { warn "pwndbg setup failed"; return 1; }
-  _LAST_INSTALL_METHOD="git"
+  command -v uv >/dev/null 2>&1 || { warn "pwndbg: uv is required but not on PATH"; return 1; }
+
+  # pwndbg runs inside the interpreter GDB embeds, so the venv must use that
+  # exact Python. Upstream setup.sh creates it with `python3 -m venv` and pip,
+  # which fails on this host because the system interpreter has no ensurepip.
+  # Create and populate the venv with uv instead.
+  local gdb_py
+  gdb_py="$(gdb -batch -q --nx -ex \
+    'pi import sysconfig; print(sysconfig.get_config_var("BINDIR")+"/python"+sysconfig.get_config_var("VERSION"))' \
+    2>/dev/null || true)"
+  [ -x "${gdb_py:-}" ] || gdb_py="$(uv_python_for pwndbg)"
+
+  uv venv --clear --python "${gdb_py}" "${PWNDBG_DIR}/.venv" \
+    || { warn "pwndbg: uv venv failed"; return 1; }
+  (
+    cd "${PWNDBG_DIR}" || exit 1
+    export UV_PROJECT_ENVIRONMENT="${PWNDBG_DIR}/.venv"
+    uv sync --no-install-project --group build || exit 1
+    uv sync --no-build-isolation-package pwndbg || exit 1
+  ) || { warn "pwndbg: dependency install failed"; return 1; }
+
+  # Load pwndbg into every gdb session, mirroring upstream setup.sh.
+  if ! grep -qs '^[^#]*source.*pwndbg/gdbinit.py' "$HOME/.gdbinit" 2>/dev/null; then
+    echo "source ${PWNDBG_DIR}/gdbinit.py" >> "$HOME/.gdbinit" \
+      || warn "pwndbg: could not update ~/.gdbinit"
+  fi
+  _LAST_INSTALL_METHOD="uv"
 }
 
 section "Core Binary Analysis"

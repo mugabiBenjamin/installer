@@ -422,13 +422,19 @@ ensure_artifact() {
 ensure_dir() {
   local dir="$1"; shift
   local installer="${1:-unknown}"
-  local key="dir:${dir}" rc
+  local key="dir:${dir}" rc before
 
-  if [ -d "${dir}" ] && [ -n "$(ls -A "${dir}" 2>/dev/null)" ]; then
+  # A non-empty directory is normally "installed", but a directory left by a
+  # failed attempt (PARTIAL/BROKEN record) is not, and must be retried.
+  before="$(state_status "${key}")"
+  if [ -d "${dir}" ] && [ -n "$(ls -A "${dir}" 2>/dev/null)" ] \
+    && [ "${before}" != "PARTIAL" ] && [ "${before}" != "BROKEN" ]; then
     state_write "${key}" OK existing 0 "${dir}" "" ""
     warn "${dir} already populated — skipping"
     return 0
   fi
+  [ -d "${dir}" ] && [ -n "$(ls -A "${dir}" 2>/dev/null)" ] \
+    && warn "${dir}: previous state ${before} — retrying"
 
   _LAST_INSTALL_METHOD=""
   _LAST_ARTIFACT_DIR="${dir}"

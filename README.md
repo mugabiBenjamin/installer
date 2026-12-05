@@ -112,7 +112,7 @@ Existing configs are preserved. To regenerate one, move or remove it and rerun `
 | `passwords`    | `08-passwords.sh`                                      | hashcat, John the Ripper, Hydra, fcrackzip, pdfcrack, haiti, nth, CeWL, CUPP, username-anarchy                                                                                                                                                                 |
 | `wireless`     | `09-wireless.sh`                                       | aircrack-ng suite, hcxtools, hcxdumptool                                                                                                                                                                                                                        |
 | `c2`           | `10-c2.sh`                                             | Sliver, Havoc (opt-in; excluded from the default run)                                                                                                                                                                                                          |
-| `re`           | `11-re-forensics.sh`                                   | radare2, binwalk, strace, ltrace, UPX, ghex, checksec, Rizin, Cutter, Ghidra, pwndbg, foremost, scalpel, exiftool, steghide, ddrescue, zbar-tools, stegseek, FFmpeg, MediaInfo, SoX, ImageMagick, TestDisk, Sleuth Kit, Autopsy                             |
+| `re`           | `11-re-forensics.sh`                                   | radare2, binwalk, strace, ltrace, UPX, ghex, checksec, Rizin, Cutter, Ghidra, pwndbg, foremost, scalpel, exiftool, steghide, zbar-tools, FFmpeg, MediaInfo, SoX, TestDisk, Sleuth Kit (`fls`), Autopsy                                                                |
 | `wordlists`    | `12-wordlists.sh`                                      | SecLists, rockyou.txt, PayloadsAllTheThings, `~/wordlists` symlink                                                                                                                                                                                            |
 | `config`       | `13-config.sh`                                         | baseline `~/.tmux.conf`, `~/.vimrc`, ZSH alias fixes, profile sourcing, conda init guidance                                                                                                                                                                     |
 | `cargo`        | `14-cargo-tools.sh`                                    | ripgrep, fd-find, bat, hexyl, tokei                                                                                                                                                                                                                            |
@@ -124,6 +124,8 @@ Existing configs are preserved. To regenerate one, move or remove it and rerun `
 | `socialeng`    | `20-social-engineering.sh`                             | gophish, evilginx, Social-Engineer Toolkit, swaks (opt-in; phishing infrastructure)                                                                                                                                                                            |
 
 `modules/00-bootstrap.sh` is a base-system module but is not in `CATEGORY_MAP`; run it manually.
+
+`windows` installs `docker.io` and the `docker-compose-v2` plugin because BloodHound CE runs as a Docker stack. The module does not start the stack: run `bloodhound-cli install` once, then read the generated admin password from `bloodhound-cli logs`.
 
 Two categories are intentionally opt-in and are excluded from `ALL_CATEGORIES` and from the default verification sweep:
 
@@ -179,6 +181,8 @@ Four states describe a tool:
 
 Verification reads live state rather than trusting the ledger, so a stale record cannot make a missing tool look installed. Set `STATE_DIR` to relocate the ledger.
 
+Downloaded archives are staged in `${TMP_DIR}` (default `.cache/tmp` in the repo). The default is deliberately not `/tmp`: several modules fetch and unpack multi-gigabyte archives, and `/tmp` is commonly a RAM-backed tmpfs where such a download exhausts memory.
+
 ## Verification
 
 ```bash
@@ -187,7 +191,7 @@ bash verify/verify.sh --only web,recon   # selected categories (alias: --categor
 bash verify/verify.sh --list             # print tool/category/probe wiring, exit 0
 ```
 
-`verify/verify.sh` walks `verify/expected_cmds.sh` (currently **161 expected commands**), filters by category, and probes each tool:
+`verify/verify.sh` walks `verify/expected_cmds.sh` (currently **172 expected commands**), filters by category, and probes each tool:
 
 - A probe runs as `timeout 5 <tool> <args> </dev/null`, output discarded. Non-zero means `BROKEN`.
 - `CMD_CHECKS[tool]=""` means presence-only: the binary must exist and be executable, but is never invoked. This is used where no safe, fast probe exists (`whatweb`, `responder`, `setoolkit`, and similar).

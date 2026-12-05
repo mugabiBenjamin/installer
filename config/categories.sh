@@ -28,7 +28,7 @@ declare -A CATEGORY_MAP=(
 # Toolchains a category needs. install.sh runs the matching managers once,
 # before any module, so modules never install a language runtime themselves.
 declare -A CATEGORY_TOOLCHAINS=(
-  ["network"]="golang homebrew"
+  ["network"]="golang"
   ["web"]="golang"
   ["recon"]="golang uv"
   ["windows"]="golang uv ruby"
@@ -38,7 +38,7 @@ declare -A CATEGORY_TOOLCHAINS=(
   ["passwords"]="uv ruby"
   ["wireless"]=""
   ["c2"]="golang"
-  ["re"]=""
+  ["re"]="uv"
   ["wordlists"]=""
   ["config"]=""
   ["cargo"]="rust"
