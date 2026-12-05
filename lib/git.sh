@@ -44,13 +44,23 @@ clone_shallow() {
 # An empty req_file means the repo has no external requirements (cupp, commix).
 install_git_uv_tool() {
   local repo_url="$1" dir="$2" req_file="$3" binary_name="$4" wrapper_dest="$5"
+  local extra_pkgs="${6:-}" py
+  if declare -F uv_python_for >/dev/null 2>&1; then
+    py="$(uv_python_for "$(basename "${dir}")")"
+  else
+    py="${PYTHON_PIN:-3.12}"
+  fi
 
   clone_or_update "${repo_url}" "${dir}" || return 1
   (
     cd "${dir}" || exit 1
-    uv venv --clear --python "${PYTHON_PIN:-3.12}" .venv || exit 1
+    uv venv --clear --python "${py}" .venv || exit 1
     if [ -n "${req_file}" ]; then
       uv pip install --python .venv/bin/python -r "${req_file}" || exit 1
+    fi
+    if [ -n "${extra_pkgs}" ]; then
+      # shellcheck disable=SC2086  # intentional word splitting of the package list
+      uv pip install --python .venv/bin/python ${extra_pkgs} || exit 1
     fi
   ) || { warn "uv install for ${dir} failed"; return 1; }
 

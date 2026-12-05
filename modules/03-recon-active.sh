@@ -77,6 +77,12 @@ ensure_cmd alterx go_install github.com/projectdiscovery/alterx/cmd/alterx
 ensure_cmd asnmap go_install github.com/projectdiscovery/asnmap/cmd/asnmap
 ensure_cmd cdncheck go_install github.com/projectdiscovery/cdncheck/cmd/cdncheck
 
+section "Recon Utilities"
+
+# anew diffs new results against a saved baseline, the primitive behind
+# continuous-recon workflows.
+ensure_cmd anew go_install github.com/tomnomnom/anew
+
 log "Module 03 (Active): Recon tools complete."
 
 module_finish "Module 03"

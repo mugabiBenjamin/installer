@@ -13,6 +13,8 @@
 PKG_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/state.sh
 source "${PKG_LIB_DIR}/state.sh"
+# shellcheck source=lib/trap.sh
+source "${PKG_LIB_DIR}/trap.sh"
 
 # Wrappers set these so ensure_cmd can attribute the install.
 _LAST_INSTALL_METHOD=""
@@ -56,13 +58,32 @@ apt_upgrade() {
 }
 
 apt_install() {
-  local pkg="$1"
+  local pkg="$1" log_file rc
   _LAST_INSTALL_METHOD="apt"
-  if sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${pkg}"; then
+
+  # Capture the output so a credential failure is not misreported as a missing
+  # package. Both leave apt with a non-zero exit, but only one is retryable by
+  # re-authenticating.
+  log_file="$(mktemp "${TMP_DIR}/apt.XXXXXX.log")" || return 1
+  register_tmp "${log_file}"
+  sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${pkg}" \
+    >"${log_file}" 2>&1
+  rc=$?
+
+  if [ "${rc}" -eq 0 ]; then
     log "apt: $pkg installed"
     return 0
   fi
-  warn "apt: failed to install $pkg — package may not be available"
+
+  if grep -qiE 'interactive authentication required|no tty present|a terminal is required' "${log_file}"; then
+    warn "apt: $pkg not installed — sudo credentials are missing (run 'sudo -v' first)"
+    return 1
+  fi
+  if grep -qiE 'Unable to locate package|has no installation candidate' "${log_file}"; then
+    warn "apt: $pkg is not available in the configured repositories"
+    return 1
+  fi
+  warn "apt: failed to install $pkg (exit ${rc}, see ${log_file})"
   return 1
 }
 
@@ -122,17 +143,32 @@ cargo_install() {
 }
 
 go_install() {
-  local pkg="$1"
+  local pkg="$1" attempt log_file rc
   _LAST_INSTALL_METHOD="go"
   if ! command -v go >/dev/null 2>&1; then
     warn "go not available; skipping $pkg"
     return 1
   fi
-  if go install "${pkg}@latest"; then
-    log "go install: $pkg done"
-    return 0
-  fi
-  warn "go install: failed for $pkg"
+
+  # Module downloads occasionally fail instantly against the Go proxy without
+  # emitting a compiler error, then succeed on retry. Retry once, but record
+  # the failure honestly if both attempts fail.
+  for attempt in 1 2; do
+    log_file="$(mktemp "${TMP_DIR}/go-install.XXXXXX.log")" || return 1
+    register_tmp "${log_file}"
+    go install "${pkg}@latest" >"${log_file}" 2>&1
+    rc=$?
+    if [ "${rc}" -eq 0 ]; then
+      log "go install: $pkg done"
+      return 0
+    fi
+    if [ "${attempt}" -eq 1 ]; then
+      warn "go install: $pkg failed (exit ${rc}) — retrying once"
+    fi
+  done
+
+  warn "go install: failed for $pkg after 2 attempts (see ${log_file})"
+  tail -5 "${log_file}" | sed 's/^/    /'
   return 1
 }
 

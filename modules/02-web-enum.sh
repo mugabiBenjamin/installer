@@ -40,12 +40,30 @@ install_kiterunner() {
   sudo ln -sf "${dir}/dist/kr" "${OSINT_BIN}/kr"
 }
 
+install_testssl() {
+  local dir="${TOOLS_DIR}/testssl.sh"
+  _LAST_ARTIFACT_DIR="${dir}"
+  clone_or_update "https://github.com/drwetter/testssl.sh.git" "${dir}" || return 1
+  [ -x "${dir}/testssl.sh" ] || { warn "testssl.sh script missing after clone"; return 1; }
+  sudo tee "${OSINT_BIN}/testssl.sh" >/dev/null <<EOF || return 1
+#!/usr/bin/env bash
+exec "${dir}/testssl.sh" "\$@"
+EOF
+  sudo chmod +x "${OSINT_BIN}/testssl.sh"
+  _LAST_INSTALL_METHOD="git"
+}
+
 section "Web Fingerprinting & Scanning"
 
 ensure_cmd whatweb apt_install whatweb
 ensure_cmd ffuf apt_install ffuf
 ensure_cmd sqlmap apt_install sqlmap
+ensure_cmd nikto apt_install nikto
+# vhost mode fuzzes the Host header, which path fuzzers (ffuf, feroxbuster)
+# cannot do.
+ensure_cmd gobuster go_install github.com/OJ/gobuster/v3
 ensure_cmd feroxbuster install_feroxbuster
+ensure_artifact testssl.sh "${TOOLS_DIR}/testssl.sh" install_testssl
 
 section "ProjectDiscovery Tools"
 

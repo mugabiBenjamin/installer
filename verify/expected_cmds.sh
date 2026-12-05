@@ -19,14 +19,14 @@ EXPECTED_CMDS=(
   nmap tcpdump tshark rustscan naabu masscan amass subfinder smbclient smbmap onesixtyone snmpwalk redis-cli
 
   # Web enum
-  whatweb ffuf feroxbuster httpx nuclei dnsx katana kr sqlmap
+  whatweb ffuf feroxbuster httpx nuclei dnsx katana kr sqlmap gobuster nikto testssl.sh
 
   # Recon passive
   shodan censys cloud_enum theHarvester spiderfoot recon-ng sherlock trufflehog assetfinder waybackurls holehe crosslinked h8mail gitleaks chaos
 
   # Recon active
   dnsrecon dnsenum wafw00f arjun paramspider linkfinder secretfinder git-dumper dalfox metabigor gau
-  massdns puredns gowitness alterx asnmap cdncheck
+  massdns puredns gowitness alterx asnmap cdncheck anew
 
   # Windows / AD
   impacket-secretsdump impacket-psexec impacket-wmiexec evil-winrm nxc kerbrute enum4linux-ng ldapdomaindump pypykatz bloodhound-cli bloodhound-python ligolo-proxy chisel pwncat
@@ -38,7 +38,7 @@ EXPECTED_CMDS=(
   aircrack-ng airodump-ng hcxpcapngtool hcxdumptool
 
   # Web attacks
-  jwt_tool commix byp4xx interactsh-client corscanner ghauri
+  jwt_tool commix nomore403 interactsh-client corscanner ghauri tplmap searchsploit crlfuzz wpscan
 
   # Network attacks
   responder mitm6 bettercap coercer petitpotam
@@ -68,6 +68,7 @@ declare -A CMD_CATEGORY=(
 
   [whatweb]=web [ffuf]=web [feroxbuster]=web [httpx]=web [nuclei]=web
   [dnsx]=web [katana]=web [kr]=web [sqlmap]=web [subfinder]=web
+  [gobuster]=web [nikto]=web [testssl.sh]=web
 
   [shodan]=recon [censys]=recon [cloud_enum]=recon [theHarvester]=recon
   [spiderfoot]=recon [recon-ng]=recon [sherlock]=recon [trufflehog]=recon
@@ -77,7 +78,7 @@ declare -A CMD_CATEGORY=(
   [arjun]=recon [paramspider]=recon [linkfinder]=recon [secretfinder]=recon
   [git-dumper]=recon [dalfox]=recon [metabigor]=recon [gau]=recon
   [massdns]=recon [puredns]=recon [gowitness]=recon [alterx]=recon
-  [asnmap]=recon [cdncheck]=recon
+  [asnmap]=recon [cdncheck]=recon [anew]=recon
 
   [impacket-secretsdump]=windows [impacket-psexec]=windows
   [impacket-wmiexec]=windows [evil-winrm]=windows [nxc]=windows
@@ -93,8 +94,9 @@ declare -A CMD_CATEGORY=(
   [hcxdumptool]=wireless
 
   [jwt_tool]=webattacks [commix]=webattacks
-  [byp4xx]=webattacks [interactsh-client]=webattacks [corscanner]=webattacks
-  [ghauri]=webattacks
+  [nomore403]=webattacks [interactsh-client]=webattacks [corscanner]=webattacks
+  [ghauri]=webattacks [tplmap]=webattacks [searchsploit]=webattacks
+  [crlfuzz]=webattacks [wpscan]=webattacks
 
   [responder]=netattacks [mitm6]=netattacks [bettercap]=netattacks
   [coercer]=netattacks [petitpotam]=netattacks
@@ -124,9 +126,10 @@ declare -A CMD_CHECKS=(
   [amass]="" [smbclient]="--version" [smbmap]="" [onesixtyone]=""
   [snmpwalk]="--version" [redis-cli]="--version"
 
-  [whatweb]="--version" [ffuf]="--version" [feroxbuster]="--version"
+  [whatweb]="" [ffuf]="-V" [feroxbuster]="--version"
   [httpx]="-version" [nuclei]="-version" [dnsx]="-version"
   [katana]="-version" [kr]="" [sqlmap]="--version" [subfinder]="-version"
+  [gobuster]="--version" [nikto]="-Version" [testssl.sh]="--version"
 
   [shodan]="--help" [censys]="--version" [cloud_enum]=""
   [theHarvester]="" [spiderfoot]="" [recon-ng]="" [sherlock]="--version"
@@ -138,7 +141,7 @@ declare -A CMD_CHECKS=(
   [paramspider]="" [linkfinder]="" [secretfinder]="" [git-dumper]=""
   [dalfox]="version" [metabigor]="" [gau]="--version"
   [massdns]="" [puredns]="" [gowitness]="version" [alterx]="-version"
-  [asnmap]="-version" [cdncheck]="-version"
+  [asnmap]="-version" [cdncheck]="-version" [anew]=""
 
   [impacket-secretsdump]="-h" [impacket-psexec]="-h" [impacket-wmiexec]="-h"
   [evil-winrm]="--version" [nxc]="--version" [kerbrute]="version"
@@ -151,8 +154,9 @@ declare -A CMD_CHECKS=(
 
   [aircrack-ng]="" [airodump-ng]="" [hcxpcapngtool]="" [hcxdumptool]=""
 
-  [jwt_tool]="" [commix]="" [byp4xx]=""
+  [jwt_tool]="" [commix]="" [nomore403]=""
   [interactsh-client]="-version" [corscanner]="" [ghauri]=""
+  [tplmap]="" [searchsploit]="" [crlfuzz]="-h" [wpscan]="--version"
 
   [responder]="" [mitm6]="" [bettercap]="" [coercer]="" [petitpotam]="-h"
 

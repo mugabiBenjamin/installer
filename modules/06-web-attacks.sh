@@ -41,11 +41,36 @@ install_ghauri() {
     "${TOOLS_DIR}/ghauri" "requirements.txt" "ghauri.py" "${OSINT_BIN}/ghauri"
 }
 
+install_tplmap() {
+  local dir="${TOOLS_DIR}/tplmap"
+  _LAST_ARTIFACT_DIR="${dir}"
+  # Upstream pins Python-2-era requirements including wsgiref==0.1.2, which has
+  # no Python 3 build. The core only needs an HTTP client and a YAML parser, so
+  # install modern versions instead of the frozen file.
+  install_git_uv_tool "https://github.com/epinna/tplmap.git" \
+    "${dir}" "" "tplmap.py" "${OSINT_BIN}/tplmap" "requests pyyaml urllib3 six"
+}
+
+install_searchsploit() {
+  local dir="${TOOLS_DIR}/exploitdb"
+  _LAST_ARTIFACT_DIR="${dir}"
+  if apt_install exploitdb; then
+    return 0
+  fi
+  # exploitdb is absent from the target Ubuntu release; clone the mirror.
+  clone_or_update "https://gitlab.com/exploit-database/exploitdb.git" "${dir}" || return 1
+  [ -f "${dir}/searchsploit" ] || { warn "searchsploit missing after clone"; return 1; }
+  sudo ln -sf "${dir}/searchsploit" "${OSINT_BIN}/searchsploit"
+  _LAST_INSTALL_METHOD="git"
+}
+
 section "Go Web Attack Tools"
 
 # dalfox is also installed by 03-recon-active; the guard makes the overlap safe.
 ensure_cmd dalfox go_install github.com/hahwul/dalfox/v2
-ensure_cmd byp4xx go_install github.com/lobuhi/byp4xx
+# byp4xx stopped compiling in Nov 2026 (unused import, redeclared vars) and
+# publishes no tags to pin. nomore403 covers the same 403-bypass workflow.
+ensure_cmd nomore403 go_install github.com/devploit/nomore403
 ensure_cmd interactsh-client go_install github.com/projectdiscovery/interactsh/cmd/interactsh-client
 
 section "Python Web Attack Frameworks"
@@ -54,6 +79,20 @@ ensure_cmd corscanner uv_tool_install corscanner corscanner corscanner
 ensure_artifact jwt_tool "${TOOLS_DIR}/jwt_tool" install_jwt_tool
 ensure_artifact commix "${TOOLS_DIR}/commix" install_commix
 ensure_artifact ghauri "${TOOLS_DIR}/ghauri" install_ghauri
+
+section "Injection & Reference Lookup"
+
+# CRLF injection has no coverage elsewhere.
+ensure_cmd crlfuzz go_install github.com/dwisiswant0/crlfuzz/cmd/crlfuzz
+# SSTI detection; upstream is lightly maintained.
+ensure_artifact tplmap "${TOOLS_DIR}/tplmap" install_tplmap
+# Offline Exploit-DB lookup to pair with version fingerprinting.
+ensure_artifact searchsploit "${TOOLS_DIR}/exploitdb" install_searchsploit
+
+section "CMS-Specific Attacks"
+
+# WordPress is the highest-yield CMS target; no other module covers it.
+ensure_cmd wpscan gem_install wpscan
 
 log "Module 06: Web application attack tools complete."
 
