@@ -49,12 +49,12 @@ _pkg_record() {
 
 apt_update() {
   _LAST_INSTALL_METHOD="apt"
-  sudo env DEBIAN_FRONTEND=noninteractive apt-get update -y
+  sudo env DEBIAN_FRONTEND=noninteractive apt-get update -y </dev/null
 }
 
 apt_upgrade() {
   _LAST_INSTALL_METHOD="apt"
-  sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
+  sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y </dev/null
 }
 
 apt_install() {
@@ -67,7 +67,7 @@ apt_install() {
   log_file="$(mktemp "${TMP_DIR}/apt.XXXXXX.log")" || return 1
   register_tmp "${log_file}"
   sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${pkg}" \
-    >"${log_file}" 2>&1
+    </dev/null >"${log_file}" 2>&1
   rc=$?
 
   if [ "${rc}" -eq 0 ]; then
@@ -176,16 +176,16 @@ gem_install() {
   local pkg="$1"
   _LAST_INSTALL_METHOD="gem"
   if ! command -v gem >/dev/null 2>&1; then
-    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q ruby ruby-dev build-essential || true
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q ruby ruby-dev build-essential </dev/null || true
   fi
   # Native gems such as readline-ext need a readline or libedit header.
   if [ ! -f /usr/include/readline/readline.h ] && [ ! -f /usr/include/editline/readline.h ]; then
     log "Installing readline headers for native Ruby gems..."
-    if ! sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q libreadline-dev libedit-dev; then
+    if ! sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q libreadline-dev libedit-dev </dev/null; then
       warn "gem: could not install readline headers; native extensions may fail"
     fi
   fi
-  if sudo gem install "$pkg"; then
+  if sudo gem install "$pkg" </dev/null; then
     log "gem: $pkg installed"
     return 0
   fi

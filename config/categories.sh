@@ -20,6 +20,7 @@ declare -A CATEGORY_MAP=(
   ["mamba"]="15-mamba-tools.sh"
   ["gem"]="16-gem-tools.sh"
   ["graphqljs"]="17-graphql-js.sh"
+  ["cloudid"]="18-cloud-identity.sh"
 )
 
 # Toolchains a category needs. install.sh runs the matching managers once,
@@ -42,6 +43,7 @@ declare -A CATEGORY_TOOLCHAINS=(
   ["mamba"]="mamba"
   ["gem"]="ruby"
   ["graphqljs"]="golang uv"
+  ["cloudid"]="golang uv"
 )
 
 # Categories installed when no --only/--skip is given. C2 is deliberately
@@ -63,6 +65,7 @@ ALL_CATEGORIES=(
   "mamba"
   "gem"
   "graphqljs"
+  "cloudid"
 )
 
 # Categories excluded from --minimal runs: heavy downloads, compilers, or

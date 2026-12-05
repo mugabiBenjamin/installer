@@ -18,8 +18,8 @@ source "${SCRIPT_DIR}/lib/env.sh"
 ensure_gem() {
   if ! command -v gem >/dev/null 2>&1; then
     log "Installing Ruby and Gem dependencies..."
-    sudo env DEBIAN_FRONTEND=noninteractive apt-get update -y >/dev/null 2>&1 || true
-    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q ruby ruby-dev build-essential \
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get update -y </dev/null >/dev/null 2>&1 || true
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q ruby ruby-dev build-essential </dev/null \
       || { warn "Failed to install ruby core packages"; return 1; }
   fi
   return 0

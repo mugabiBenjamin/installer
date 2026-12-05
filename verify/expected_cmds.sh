@@ -54,6 +54,9 @@ EXPECTED_CMDS=(
 
   # GraphQL / JavaScript
   graphw00f clairvoyance graphql-cop jsluice subjs
+
+  # Cloud identity
+  aws pacu enumerate-iam cloudfox az azurehound roadrecon roadtx
 )
 
 # tool -> category (must match config/categories.sh)
@@ -91,6 +94,9 @@ declare -A CMD_CATEGORY=(
 
   [graphw00f]=graphqljs [clairvoyance]=graphqljs [graphql-cop]=graphqljs
   [jsluice]=graphqljs [subjs]=graphqljs
+
+  [aws]=cloudid [pacu]=cloudid [enumerate-iam]=cloudid [cloudfox]=cloudid
+  [az]=cloudid [azurehound]=cloudid [roadrecon]=cloudid [roadtx]=cloudid
 
   [hashcat]=passwords [john]=passwords [hydra]=passwords [fcrackzip]=passwords
   [pdfcrack]=passwords [haiti]=passwords [nth]=passwords [cewl]=passwords
@@ -178,4 +184,8 @@ declare -A CMD_CHECKS=(
 
   [graphw00f]="-h" [clairvoyance]="--help" [graphql-cop]="-h"
   [jsluice]="--help" [subjs]=""
+
+  [aws]="--version" [pacu]="--help" [enumerate-iam]=""
+  [cloudfox]="--version" [az]="version" [azurehound]="version"
+  [roadrecon]="--help" [roadtx]="--help"
 )

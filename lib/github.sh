@@ -48,7 +48,7 @@ run_remote_script() {
   tmp="$(mktemp "${TMP_DIR}/ctf-script.XXXXXX.sh")" || return 1
   register_tmp "${tmp}"
   if wget -q --show-progress -O "${tmp}" "${url}"; then
-    sudo bash "${tmp}"
+    sudo bash "${tmp}" </dev/null
     return $?
   fi
   warn "Failed to download ${url}"
@@ -115,11 +115,14 @@ download_and_gunzip() {
 # _find_archive_member <dir> <name> -> absolute path or empty
 _find_archive_member() {
   local dir="$1" name="$2"
-  if [ -e "${dir}/${name}" ]; then
+  if [ -f "${dir}/${name}" ]; then
     printf '%s' "${dir}/${name}"
     return 0
   fi
-  find "${dir}" -maxdepth 3 -name "${name}" -print -quit 2>/dev/null
+  # -type f matters: archives such as cloudfox-linux-amd64.zip contain a
+  # top-level directory with the same name as the binary inside it, and plain
+  # `find -name` returns the directory first.
+  find "${dir}" -maxdepth 3 -type f -name "${name}" -print -quit 2>/dev/null
 }
 
 # download_and_extract_tar <url> <dest_dir> <binary_name>
