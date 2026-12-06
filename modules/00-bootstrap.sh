@@ -56,7 +56,7 @@ section "Core APT Dependencies"
 log "Installing build tools, headers, and bootstrap utilities..."
 
 BOOTSTRAP_PKGS=(
-  build-essential curl wget git vim binutils htop gnupg tree plocate make
+  build-essential curl wget git vim binutils htop gnupg tree make
   # python3-dev stays for native build headers (C extensions compiled by
   # uv-installed packages and by pwndbg). No venv is created from the apt
   # interpreter; managers/uv.sh provisions Python through uv.
@@ -78,6 +78,12 @@ for pkg in "${BOOTSTRAP_PKGS[@]}"; do
     apt_install "$pkg"
   fi
 done
+
+# locate is installed through ensure_cmd so the ledger records it and a rerun is
+# a no-op. plocate's postinst creates /usr/bin/locate via update-alternatives
+# and builds the initial index, so the package name and the binary name differ.
+section "Search Index"
+ensure_cmd locate apt_install plocate
 
 # 4. SNMP Configuration
 section "SNMP Configuration"

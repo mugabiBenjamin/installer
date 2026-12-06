@@ -23,6 +23,7 @@ declare -A CATEGORY_MAP=(
   ["cloudid"]="18-cloud-identity.sh"
   ["cloudposture"]="19-cloud-posture.sh"
   ["socialeng"]="20-social-engineering.sh"
+  ["exploit"]="21-metasploit.sh"
 )
 
 # Toolchains a category needs. install.sh runs the matching managers once,
@@ -48,6 +49,7 @@ declare -A CATEGORY_TOOLCHAINS=(
   ["cloudid"]="golang uv"
   ["cloudposture"]="golang uv"
   ["socialeng"]="uv"
+  ["exploit"]=""
 )
 
 # Categories installed when no --only/--skip is given. C2 is deliberately
@@ -71,6 +73,7 @@ ALL_CATEGORIES=(
   "graphqljs"
   "cloudid"
   "cloudposture"
+  "exploit"
 )
 
 # Categories excluded from --minimal runs: heavy downloads, compilers, or
@@ -80,6 +83,7 @@ MINIMAL_EXCLUDED=(
   "wordlists"
   "mamba"
   "postexploit"
+  "exploit"
 )
 
 # Categories verification sweeps unless explicitly requested. Mirrors the

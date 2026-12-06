@@ -10,7 +10,7 @@
 
 EXPECTED_CMDS=(
   # Bootstrap / utilities
-  vim objdump htop gpg tree tmux jq pandoc uv rlwrap socat proxychains4 download-mibs
+  vim objdump htop gpg tree tmux jq pandoc uv rlwrap socat proxychains4 download-mibs locate
 
   # Package managers / toolchains
   cargo rustc go mamba
@@ -66,7 +66,10 @@ EXPECTED_CMDS=(
   gophish evilginx setoolkit swaks
 
   # C2 (opt-in via --only c2)
-  sliver-server
+  sliver-server sliver
+
+  # Exploitation
+  msfconsole msfvenom
 
   # Mamba / scientific
   sage jupyter
@@ -77,7 +80,7 @@ declare -A CMD_CATEGORY=(
   [vim]=bootstrap [objdump]=bootstrap [htop]=bootstrap [gpg]=bootstrap
   [tree]=bootstrap [tmux]=bootstrap [jq]=bootstrap [pandoc]=bootstrap
   [uv]=toolchain [rlwrap]=bootstrap [socat]=bootstrap [proxychains4]=bootstrap
-  [download-mibs]=bootstrap
+  [download-mibs]=bootstrap [locate]=bootstrap
 
   [cargo]=toolchain [rustc]=toolchain [go]=toolchain [mamba]=toolchain
 
@@ -117,7 +120,9 @@ declare -A CMD_CATEGORY=(
   [gophish]=socialeng [evilginx]=socialeng [setoolkit]=socialeng
   [swaks]=socialeng
 
-  [sliver-server]=c2
+  [sliver-server]=c2 [sliver]=c2
+
+  [msfconsole]=exploit [msfvenom]=exploit
 
   [sage]=mamba [jupyter]=mamba
 
@@ -153,6 +158,7 @@ declare -A CMD_CHECKS=(
   [tree]="--version" [tmux]="-V" [jq]="--version" [pandoc]="--version"
   [uv]="--version" [rlwrap]="--version" [socat]="-V"
   [proxychains4]="" [download-mibs]=""
+  [locate]="--version"
 
   [cargo]="--version" [rustc]="--version" [go]="version"
   [mamba]="--version"
@@ -218,10 +224,17 @@ declare -A CMD_CHECKS=(
   [trivy]="--version" [kube-hunter]="--help" [kubescape]="version"
   [scout]="--help"
 
-  # setoolkit refuses to run as non-root, so verify by presence only.
-  [gophish]="" [evilginx]="" [setoolkit]="" [swaks]="--version"
+  # evilginx and setoolkit install root-only wrappers that exit 1 for a normal
+  # user, so they stay presence-only. gophish answers --version without a
+  # server context; the sliver binaries expose a `version` subcommand and have
+  # no --version flag.
+  [gophish]="--version" [evilginx]="" [setoolkit]="" [swaks]="--version"
 
-  [sliver-server]=""
+  [sliver-server]="version" [sliver]="version"
+
+  # Both launch the embedded Ruby framework, which takes longer than the probe
+  # timeout and prompts on first run; verify by presence.
+  [msfconsole]="" [msfvenom]=""
 
   [sage]="--version" [jupyter]="--version"
 )
