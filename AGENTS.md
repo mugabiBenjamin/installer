@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Bash-only installer for Debian/Ubuntu CTF and pentest tooling. No package manifest and no local test suite. CI (`.github/workflows/verify.yml`) runs `bash -n`, ShellCheck (errors only), and a wiring check. "Verification" means 4-state probes against `verify/expected_cmds.sh` (currently 172 expected commands).
+Bash-only installer for Debian/Ubuntu CTF and pentest tooling. No package manifest and no local test suite. CI (`.github/workflows/verify.yml`) runs `bash -n`, ShellCheck (errors only), and a wiring check. "Verification" means 4-state probes against `verify/expected_cmds.sh` (currently 175 expected commands).
 
 `AGENTS.md` is the committed, machine-facing counterpart to `README.md`. Keep it portable and review it when installer conventions change.
 
@@ -35,7 +35,7 @@ Scripts are committed without the executable bit (`100644`), so invoke them with
 - `install.sh` runs managers for `CATEGORY_TOOLCHAINS` before any module, in the fixed order `golang uv rust ruby homebrew mamba`. Sourcing `managers/*.sh` only defines functions; running the script installs the toolchain.
 - Each module runs in a child `bash`, so PATH and exports do not carry between modules. `install.sh` exports the toolchain PATH to children. `lib/env.sh` persists to `/etc/profile.d/ctf-tools.sh` for future shells.
 - `--no-ghidra`, `--no-pwndbg`, and `--minimal` are exported by `install.sh`, so child modules see the same values. Do not go back to non-exported assignments.
-- `--minimal` excludes `c2`, `wordlists`, `mamba`, and `postexploit`, and disables Ghidra/pwndbg inside `re`. It does not exclude `re`, `windows`, or the cloud/GraphQL categories.
+- `--minimal` excludes `c2`, `wordlists`, `mamba`, `postexploit`, and `exploit`, and disables Ghidra/pwndbg inside `re`. It does not exclude `re`, `windows`, or the cloud/GraphQL categories.
 - `config/defaults.sh` derives `INSTALLER_DIR` from `BASH_SOURCE`; every path is overridable (`TOOLS_DIR`, `OSINT_BIN`, `STATE_DIR`, `TMP_DIR`, ...). Canonical `/opt/tools` values are defaults, not personal paths.
 - `config/versions.sh` is sourced by `config/defaults.sh`; its pins and URLs are live. Do not duplicate them inline.
 - Scripts use `set -uo pipefail` (no `-e`). Optional-tool failures warn and continue; `module_finish` aggregates them. Exit status alone cannot prove success — inspect warnings and `.state/`.
@@ -53,7 +53,7 @@ Scripts are committed without the executable bit (`100644`), so invoke them with
 
 ## Verification set
 
-- `verify/expected_cmds.sh` currently contains 172 commands across `EXPECTED_CMDS`, `CMD_CATEGORY`, and `CMD_CHECKS`.
+- `verify/expected_cmds.sh` currently contains 175 commands across `EXPECTED_CMDS`, `CMD_CATEGORY`, and `CMD_CHECKS`.
 - Probe semantics: a string runs `timeout 5 <tool> <args> </dev/null`; `""` means presence-only (never invoke the binary); a missing `CMD_CHECKS` key defaults to `--version`.
 - Prefer presence-only over a wrong flag. A wrong flag reports a healthy tool as `BROKEN`, which is worse than an honest presence check.
 - `cloud_enum` and `bloodhound-cli` are expected; they are installed by modules 03 and 04.
@@ -94,12 +94,16 @@ Scripts are committed without the executable bit (`100644`), so invoke them with
 - `enumerate-iam` ships no requirements file and imports `boto3` directly; pass `boto3` as the extra package to `install_git_uv_tool`.
 - `gophish` and `evilginx` release zips store mode `0644`; set the exec bit explicitly and chown the tree to the operator. Their binaries resolve `static/`, `phishlets/`, and `redirectors/` relative to the working directory, so wrappers `cd` into the install directory.
 - The Social-Engineer Toolkit must start inside its checkout (it reads `src/core/config.baseline` relative to cwd) and refuses to run as non-root, so its wrapper checks and `cd`s.
-- `scout` is the ScoutSuite entry point; the package is `scoutsuite`. `setoolkit`, `gophish`, and `evilginx` are presence-only in verification because they need root or a server context.
+- `scout` is the ScoutSuite entry point; the package is `scoutsuite`. `setoolkit` and `evilginx` are presence-only in verification because their wrappers require root and exit 1 otherwise; `gophish` answers `--version`.
+- The sliver server and client expose a `version` subcommand and no `--version` flag, so both use `version` as their probe. Module 10 installs both; the client is `sliver`.
 - `pwndbg` is installed with `uv venv` + `uv sync` in the interpreter GDB embeds, not upstream `setup.sh`: that script calls `python3 -m venv` and `pip`, which fails without `ensurepip` and violates the uv-only rule. Its `.venv` is created with the GDB-reported Python and `TOOL_PYTHON_PIN[pwndbg]` is the fallback.
 - Impacket is guarded on `impacket-psexec`. Debian's `python3-impacket` provides `secretsdump` and `wmiexec` wrappers but ships `psexec` only as an example script, so guarding on `secretsdump` skips the upstream install and leaves psexec missing.
 - Module 04 installs `docker.io` plus the `docker-compose-v2` plugin (a file under `/usr/libexec/docker/cli-plugins/`, hence `ensure_file`) but does not start the BloodHound CE stack.
 - `nxc`, `masscan`, `autopsy`, `scalpel` and `responder` exit non-zero on every help/version flag while still printing usage, so they are presence-only in verification.
 - `theHarvester` needs Python `>=3.14` while `PYTHON_PIN` is `3.12`; keep its `TOOL_PYTHON_PIN` override.
+- Ubuntu's `sqlmap` package ships a `#!/usr/bin/env python` shebang but only depends on `python3`, so it exits 127 where no `python` symlink exists. Module 02 installs `python-is-python3` beside it and guards on `install_sqlmap`, not a bare `apt_install sqlmap`.
+- `locate` is provided by the `plocate` package: `/usr/bin/locate` and `/usr/bin/updatedb` are `update-alternatives` symlinks created by its postinst, which also builds the initial index. Bootstrap installs it with `ensure_cmd locate apt_install plocate`, not the flat package array, so the ledger records it and a rerun is a no-op.
+- Metasploit (module 21, `exploit` category) is installed from the `.deb` named by Rapid7's signed `Packages` index, with its SHA256 checked before `apt-get` touches the file. Do not add Rapid7's APT repository: its index is intermittently inconsistent (the signed `Release` advertises a size/hash the CDN does not serve), which makes every `apt-get update` on the host fail. `msfconsole` and `msfvenom` are presence-only because they start the embedded Ruby framework, exceed the probe timeout, and prompt on first run.
 
 ## Repository hygiene and safety
 
