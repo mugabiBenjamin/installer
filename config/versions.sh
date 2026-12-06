@@ -29,4 +29,9 @@ RUSTUP_INSTALL_URL="${RUSTUP_INSTALL_URL:-https://sh.rustup.rs}"
 BREW_INSTALL_URL="${BREW_INSTALL_URL:-https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh}"
 SLIVER_INSTALL_URL="${SLIVER_INSTALL_URL:-https://raw.githubusercontent.com/BishopFox/sliver/master/scripts/install.sh}"
 AZURE_CLI_INSTALL_URL="${AZURE_CLI_INSTALL_URL:-https://aka.ms/InstallAzureCLIDeb}"
+# Rapid7's APT repository. The .deb is resolved from the signed Packages index
+# rather than by adding the repo: the published index is currently inconsistent
+# (signed Release advertises a size/hash the CDN does not serve), which makes
+# `apt-get update` fail for the whole host.
+MSF_APT_BASE="${MSF_APT_BASE:-https://downloads.metasploit.com/data/releases/metasploit-framework/apt}"
 ROCKYOU_TXT_URL="${ROCKYOU_TXT_URL:-https://github.com/brannondorsey/naive-hashcat/releases/download/data/rockyou.txt}"

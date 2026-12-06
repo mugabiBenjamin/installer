@@ -68,6 +68,9 @@ EXPECTED_CMDS=(
   # C2 (opt-in via --only c2)
   sliver-server sliver
 
+  # Exploitation
+  msfconsole msfvenom
+
   # Mamba / scientific
   sage jupyter
 )
@@ -118,6 +121,8 @@ declare -A CMD_CATEGORY=(
   [swaks]=socialeng
 
   [sliver-server]=c2 [sliver]=c2
+
+  [msfconsole]=exploit [msfvenom]=exploit
 
   [sage]=mamba [jupyter]=mamba
 
@@ -225,6 +230,10 @@ declare -A CMD_CHECKS=(
   [gophish]="--version" [evilginx]="" [setoolkit]="" [swaks]="--version"
 
   [sliver-server]="version" [sliver]="version"
+
+  # Both launch the embedded Ruby framework, which takes longer than the probe
+  # timeout and prompts on first run; verify by presence.
+  [msfconsole]="" [msfvenom]=""
 
   [sage]="--version" [jupyter]="--version"
 )
