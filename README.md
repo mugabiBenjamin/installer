@@ -119,10 +119,10 @@ Existing configs are preserved. To regenerate one, move or remove it and rerun `
 | `mamba`        | `15-mamba-tools.sh`                                    | SageMath                                                                                                                                                                                                                                                                                                                                |
 | `gem`          | `16-gem-tools.sh`                                      | zsteg, one_gadget, evil-winrm                                                                                                                                                                                                                                                                                                           |
 | `graphqljs`    | `17-graphql-js.sh`                                     | graphw00f, clairvoyance, graphql-cop, jsluice, subjs                                                                                                                                                                                                                                                                                    |
-| `cloudid`      | `18-cloud-identity.sh`                                 | AWS CLI v2 (`aws`; Debian package `awscli`), pacu, enumerate-iam, cloudfox, azure-cli, AzureHound, ROADtools (`roadrecon`, `roadtx`)                                                                                                                                                                                                                                         |
+| `cloudid`      | `18-cloud-identity.sh`                                 | AWS CLI v2 (`aws`; Debian package `awscli`), pacu, enumerate-iam, cloudfox, azure-cli, AzureHound, ROADtools (`roadrecon`, `roadtx`)                                                                                                                                                                                                    |
 | `cloudposture` | `19-cloud-posture.sh`                                  | trivy, kube-hunter, kubescape, ScoutSuite (`scout`)                                                                                                                                                                                                                                                                                     |
 | `socialeng`    | `20-social-engineering.sh`                             | gophish, evilginx, Social-Engineer Toolkit, swaks (opt-in; phishing infrastructure)                                                                                                                                                                                                                                                     |
-| `exploit`      | `21-metasploit.sh`                                     | Metasploit Framework (`msfconsole`, `msfvenom`)                                                                                                                                                                                                                                                                                        |
+| `exploit`      | `21-metasploit.sh`                                     | Metasploit Framework (`msfconsole`, `msfvenom`)                                                                                                                                                                                                                                                                                         |
 
 `modules/00-bootstrap.sh` is a base-system module but is not in `CATEGORY_MAP`; run it manually.
 
@@ -157,13 +157,13 @@ bash install.sh [--only <categories>] [--skip <categories>]
                 [--minimal] [--no-ghidra] [--no-pwndbg]
 ```
 
-| Flag                 | Behavior                                                                                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `--only <cat1,cat2>` | Runs only the listed categories. Takes precedence over `--skip`.                                     |
-| `--skip <cat1,cat2>` | Runs every default category except the listed ones.                                                  |
+| Flag                 | Behavior                                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `--only <cat1,cat2>` | Runs only the listed categories. Takes precedence over `--skip`.                                                |
+| `--skip <cat1,cat2>` | Runs every default category except the listed ones.                                                             |
 | `--minimal`          | Excludes `c2`, `wordlists`, `mamba`, `postexploit`, and `exploit`; also disables Ghidra and pwndbg inside `re`. |
-| `--no-ghidra`        | Exports `INSTALL_GHIDRA=false`; module 11 skips Ghidra.                                              |
-| `--no-pwndbg`        | Exports `INSTALL_PWNDBG=false`; module 11 skips pwndbg.                                              |
+| `--no-ghidra`        | Exports `INSTALL_GHIDRA=false`; module 11 skips Ghidra.                                                         |
+| `--no-pwndbg`        | Exports `INSTALL_PWNDBG=false`; module 11 skips pwndbg.                                                         |
 
 Flags are exported, so child module processes see them even though each module re-sources `config/defaults.sh`. Valid categories are the left-hand column of [Categories and modules](#categories-and-modules).
 
@@ -301,8 +301,8 @@ Use `fetch_latest_github_release <owner/repo> <include-regex> [exclude-regex]` f
 | Wireshark cannot capture as a normal user         | Group changes need a logout/login or new session.                                                                                |
 | An existing tool is skipped                       | The idempotency guard. Remove the binary or directory only if you intend to reinstall it.                                        |
 | `awscli: command not found`                       | `awscli` is the Debian package name; the command it installs is `aws`. Run `aws --version` and `aws configure`.                  |
-| `locate: command not found`                       | `plocate` provides it. Run `bash modules/00-bootstrap.sh`, or install `plocate` directly.                                          |
-| Metasploit will not install from the Rapid7 repo  | Its signed index is intermittently inconsistent, so `apt-get update` aborts. Module 21 downloads and verifies the .deb directly.  |
+| `locate: command not found`                       | `plocate` provides it. Run `bash modules/00-bootstrap.sh`, or install `plocate` directly.                                        |
+| Metasploit will not install from the Rapid7 repo  | Its signed index is intermittently inconsistent, so `apt-get update` aborts. Module 21 downloads and verifies the .deb directly. |
 | Recon API keys are not applied                    | Existing configs are preserved. Edit `.env`, remove the relevant config, and rerun `bash modules/03-recon-passive.sh`.           |
 | An installer hangs after a `sudo` prompt          | Privileged commands should not read the terminal. Ensure new code passes `</dev/null`; re-authenticate with `sudo -v`.           |
 
