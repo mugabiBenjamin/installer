@@ -10,7 +10,7 @@
 
 EXPECTED_CMDS=(
   # Bootstrap / utilities
-  vim objdump htop gpg tree tmux jq pandoc uv rlwrap socat proxychains4 download-mibs
+  vim objdump htop gpg tree tmux jq pandoc uv rlwrap socat proxychains4 download-mibs locate
 
   # Package managers / toolchains
   cargo rustc go mamba
@@ -80,7 +80,7 @@ declare -A CMD_CATEGORY=(
   [vim]=bootstrap [objdump]=bootstrap [htop]=bootstrap [gpg]=bootstrap
   [tree]=bootstrap [tmux]=bootstrap [jq]=bootstrap [pandoc]=bootstrap
   [uv]=toolchain [rlwrap]=bootstrap [socat]=bootstrap [proxychains4]=bootstrap
-  [download-mibs]=bootstrap
+  [download-mibs]=bootstrap [locate]=bootstrap
 
   [cargo]=toolchain [rustc]=toolchain [go]=toolchain [mamba]=toolchain
 
@@ -158,6 +158,7 @@ declare -A CMD_CHECKS=(
   [tree]="--version" [tmux]="-V" [jq]="--version" [pandoc]="--version"
   [uv]="--version" [rlwrap]="--version" [socat]="-V"
   [proxychains4]="" [download-mibs]=""
+  [locate]="--version"
 
   [cargo]="--version" [rustc]="--version" [go]="version"
   [mamba]="--version"
