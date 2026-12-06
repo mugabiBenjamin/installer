@@ -66,7 +66,7 @@ EXPECTED_CMDS=(
   gophish evilginx setoolkit swaks
 
   # C2 (opt-in via --only c2)
-  sliver-server
+  sliver-server sliver
 
   # Mamba / scientific
   sage jupyter
@@ -117,7 +117,7 @@ declare -A CMD_CATEGORY=(
   [gophish]=socialeng [evilginx]=socialeng [setoolkit]=socialeng
   [swaks]=socialeng
 
-  [sliver-server]=c2
+  [sliver-server]=c2 [sliver]=c2
 
   [sage]=mamba [jupyter]=mamba
 
@@ -218,10 +218,13 @@ declare -A CMD_CHECKS=(
   [trivy]="--version" [kube-hunter]="--help" [kubescape]="version"
   [scout]="--help"
 
-  # setoolkit refuses to run as non-root, so verify by presence only.
-  [gophish]="" [evilginx]="" [setoolkit]="" [swaks]="--version"
+  # evilginx and setoolkit install root-only wrappers that exit 1 for a normal
+  # user, so they stay presence-only. gophish answers --version without a
+  # server context; the sliver binaries expose a `version` subcommand and have
+  # no --version flag.
+  [gophish]="--version" [evilginx]="" [setoolkit]="" [swaks]="--version"
 
-  [sliver-server]=""
+  [sliver-server]="version" [sliver]="version"
 
   [sage]="--version" [jupyter]="--version"
 )
