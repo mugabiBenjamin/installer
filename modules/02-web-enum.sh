@@ -53,11 +53,19 @@ EOF
   _LAST_INSTALL_METHOD="git"
 }
 
+install_sqlmap() {
+  # Ubuntu's sqlmap package ships a `#!/usr/bin/env python` shebang but only
+  # depends on python3, so the command exits 127 with "python: No such file"
+  # on a host without the compat symlink. python-is-python3 provides it.
+  apt_install python-is-python3 || return 1
+  apt_install sqlmap
+}
+
 section "Web Fingerprinting & Scanning"
 
 ensure_cmd whatweb apt_install whatweb
 ensure_cmd ffuf apt_install ffuf
-ensure_cmd sqlmap apt_install sqlmap
+ensure_cmd sqlmap install_sqlmap
 ensure_cmd nikto apt_install nikto
 # vhost mode fuzzes the Host header, which path fuzzers (ffuf, feroxbuster)
 # cannot do.
